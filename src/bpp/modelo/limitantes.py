@@ -1,9 +1,7 @@
 """Limitante superior (guloso) e inferior de custo, e cálculo de S_k.
 
-O guloso aqui serve só para obter um UB e daí S_k = floor(UB / p_k). Ele também
-vira solução inicial (warm start) dos solvers. A versão "oficial" do guloso, usada
-como ponto de partida do SA, é a da Pessoa 4; se ela der custo menor, basta
-trocar a função `melhor_guloso` por ela.
+O guloso dá o UB e daí S_k = floor(UB / p_k). Ele também é a solução inicial dos
+solvers (warm start) e do SA (`bpp.heuristica.sa`).
 
 Por que S_k = floor(UB / p_k) não perde o ótimo: o ótimo custa no máximo UB, e
 como todos os custos são positivos, ele não pode ligar mais que floor(UB / p_k)
@@ -104,12 +102,12 @@ def limitantes_inferiores(inst: Instancia) -> dict[str, float]:
     return {"lb1": lb1, "lb2": lb2, "lb3": lb3}
 
 
-def _tipo_mais_barato_que_comporta(inst: Instancia, cpu: float, ram: float) -> TipoServidor | None:
+def tipo_mais_barato_que_comporta(inst: Instancia, cpu: float, ram: float) -> TipoServidor | None:
     cands = [t for t in inst.tipos if cpu <= t.cpu and ram <= t.ram]
     return min(cands, key=lambda t: t.custo) if cands else None
 
 
-def _escolher_tipo(inst: Instancia, i: int, resto_cpu: float, resto_ram: float,
+def escolher_tipo(inst: Instancia, i: int, resto_cpu: float, resto_ram: float,
                    regra: str | int) -> TipoServidor:
     cabem = [t for t in inst.tipos if inst.cabe(i, t)]
     if isinstance(regra, int):  # tipo fixo, se couber
@@ -147,7 +145,7 @@ def guloso(inst: Instancia, ordem: str = "max", regra: str | int = "agregado") -
                 s[3].append(i)
                 break
         else:
-            t = _escolher_tipo(inst, i, resto_cpu, resto_ram, regra)
+            t = escolher_tipo(inst, i, resto_cpu, resto_ram, regra)
             servidores.append([t, t.cpu - inst.cpu[i], t.ram - inst.ram[i], [i]])
         resto_cpu -= inst.cpu[i]
         resto_ram -= inst.ram[i]
@@ -157,7 +155,7 @@ def guloso(inst: Instancia, ordem: str = "max", regra: str | int = "agregado") -
     for t, _, _, lista in servidores:
         carga_cpu = sum(inst.cpu[i] for i in lista)
         carga_ram = sum(inst.ram[i] for i in lista)
-        melhor = _tipo_mais_barato_que_comporta(inst, carga_cpu, carga_ram)
+        melhor = tipo_mais_barato_que_comporta(inst, carga_cpu, carga_ram)
         sol.append((melhor.k, lista))
     return sol
 
