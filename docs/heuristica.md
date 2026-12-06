@@ -81,16 +81,17 @@ exatamente um servidor.
 | `ε` | `g / (2·m_max + 1)` | g = MDC dos custos (20). `m_max = ⌊UB / p_min⌋` limita o nº de servidores, pois o custo nunca passa do UB. Assim o termo de ocupação total (< 2·m_max·ε) nunca supera um degrau de custo: reduzir o custo real sempre domina. |
 | `t0` | `g / ln 20` ≈ 6,7 | Aumento de custo de um degrau (20) aceito com p = 5% no início. |
 | `t_min` | `ε / 1000` | No fim, só melhoras no termo de ocupação são aceitas. |
-| `iteracoes` | 200 000 | Suficiente para 2000 VMs em ~10 s. |
+| `iteracoes` | 200 000 | Atinge o ótimo nas instâncias do relatório; ~10 s com 2000 VMs. Escolhido nessas instâncias ([Limitação](#limitação-ajuste-nas-instâncias-de-teste)). |
 | `tempo_limite` | 60 s | Proteção; não é atingido com os padrões. |
-| `probs` | 0,35 / 0,30 / 0,10 / 0,25 | Calibrados (abaixo). |
+| `probs` | 0,35 / 0,30 / 0,10 / 0,25 | Calibrados nas instâncias do relatório ([Limitação](#limitação-ajuste-nas-instâncias-de-teste)). |
 
-## Desvios em relação ao texto da seção 5
+## Por que essa versão do *Ruin-and-Recreate*
 
-O texto do relatório (versão de dez/2026) descreve o *Ruin-and-Recreate* como "remove
-1 ou 2 servidores e reinsere suas VMs via heurística construtiva com leve perturbação
-na ordem". Essa versão, com pesos 0,45/0,35/0,10/0,10, **travava** em 2160 na instância
-de 500 VMs (ótimo 2120) e em 2940 na de 1000 (ótimo 2900).
+O rascunho inicial da seção 5 descrevia o *Ruin-and-Recreate* como "remove 1 ou 2
+servidores e reinsere suas VMs via heurística construtiva com leve perturbação na
+ordem". Essa primeira versão, com pesos 0,45/0,35/0,10/0,10, **travava** em 2160 na
+instância de 500 VMs (ótimo 2120) e ficava em 4420–4460 na de 2000 (ótimo 4340). Na de
+1000 VMs, atingiu o ótimo (2900) em uma de duas sementes e parou em 2940 na outra.
 
 O motivo está na solução travada da instância de 500. Ela tinha 3 T1 + 9 T2 + 5 T3. Os
 servidores T2 estavam cheios de CPU e os T3 cheios de RAM. Nenhuma realocação abria
@@ -104,8 +105,8 @@ capacidade agregada; só troca 3 T1 por T2 + T3. Para chegar lá, entraram quatr
 
 Depois disso, os pesos foram recalibrados (mais *Ruin-and-Recreate*). O *Retype* ficou
 como no texto, só para tipos mais baratos: na prática quase nunca muda nada, porque o
-*Ruin-and-Recreate* já retipa os servidores que cria. Se o texto da seção 5 for revisado,
-vale descrever esses pontos.
+*Ruin-and-Recreate* já retipa os servidores que cria. A seção 5.3 do relatório já
+descreve a versão final e esse histórico.
 
 Desempenho: as VMs do Azure têm poucos tamanhos distintos, por isso o pool do
 *Ruin-and-Recreate* é agrupado por tamanho `(cpu, ram)`. Isso deixou o SA ~11× mais
@@ -134,16 +135,17 @@ Valores de `status`:
 
 ## Resultados
 
-Cinco sementes, 200 000 iterações, um núcleo (`make sa`, dez/2026). Gurobi+R2 vem de
-`resultados/reforcos.csv`. As 25 soluções passam no validador.
+Cinco sementes, 200 000 iterações, um núcleo (`make sa`, dez/2026; última execução
+de cada semente). Gurobi+R2 vem de `resultados/reforcos.csv`. As 25 soluções passam
+no validador. Leia junto com a [Limitação](#limitação-ajuste-nas-instâncias-de-teste).
 
 | n | Guloso (UB) | LB3 | Ótimo z* | SA melhor | SA média | Gap z* (média) | Atingiu z* | Tempo até a melhor (s) | Tempo total (s) | Gurobi+R2 (s) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 50 | 480 | 480 | 480 | 480 | 480 | 0,00% | 5/5 | 0,00 | 0,00 | – |
-| 100 | 940 | 820 | 900 | 900 | 900 | 0,00% | 5/5 | 0,00 | 4,41 | 0,38 |
-| 500 | 2240 | 2040 | 2120 | 2120 | 2128 | 0,38% | 4/5 | 0,71 | 6,76 | 2,59 |
-| 1000 | 2980 | 2780 | 2900 | 2900 | 2900 | 0,00% | 5/5 | 4,35 | 8,27 | 16,55 |
-| 2000 | 4520 | 4200 | 4340 | 4340 | 4348 | 0,18% | 4/5 | 7,31 | 10,28 | 152,84 |
+| 50 | 480 | 480 | 480 | 480 | 480 | 0,00% | 5/5 | 0,00 | 0,00 | 0,02 (sem R2) |
+| 100 | 940 | 820 | 900 | 900 | 900 | 0,00% | 5/5 | 0,00 | 4,42 | 0,38 |
+| 500 | 2240 | 2040 | 2120 | 2120 | 2128 | 0,38% | 4/5 | 0,73 | 6,74 | 2,59 |
+| 1000 | 2980 | 2780 | 2900 | 2900 | 2900 | 0,00% | 5/5 | 4,34 | 8,28 | 16,55 |
+| 2000 | 4520 | 4200 | 4340 | 4340 | 4348 | 0,18% | 4/5 | 7,28 | 10,25 | 152,84 |
 
 - Em 23 das 25 execuções, o SA chega ao ótimo z*. As outras duas ficam um degrau acima:
   2160 (+1,9%) com 500 VMs e 4380 (+0,9%) com 2000.
@@ -151,7 +153,37 @@ Cinco sementes, 200 000 iterações, um núcleo (`make sa`, dez/2026). Gurobi+R2
   tempo total é o orçamento de iterações, e o tempo até a melhor solução só é conhecido
   depois.
 - Com 2000 VMs, o SA leva ~10 s contra 153 s do Gurobi+R2. O SCIP não resolve essa
-  instância nem com R2. O SA usa memória O(n).
+  instância nem com R2 e usa 5,1 GB. O processo Python inteiro do SA (leitura, FFD e
+  SA) fica em ~50 MB de pico.
+- Com 100 e 500 VMs, o Gurobi+R2 é mais rápido que o SA e ainda prova o ótimo.
 - Estes tempos são de outra máquina, não do notebook da seção 4 (ver a coluna
   `maquina`). Para comparar tempos no relatório, rode `make sa` na mesma máquina dos
   solvers.
+
+## Limitação: ajuste nas instâncias de teste
+
+O SA foi desenvolvido e calibrado nas **mesmas cinco instâncias** em que é avaliado,
+porque eram as únicas com ótimo conhecido. Não houve conjunto separado de ajuste.
+
+| Escolha | Como foi feita | Depende das instâncias? |
+|---|---|---|
+| Redesenho do *Ruin-and-Recreate* | Análise da solução em que o SA travava com 500 VMs | O diagnóstico, sim. O mecanismo (recriar pela combinação de tipos mais barata que cobre a carga, ruína parcial) vale para qualquer conjunto de tipos de servidor. |
+| `probs` | Dois conjuntos de pesos comparados em 500 e 2000 VMs, sementes 0–3 | Sim |
+| `t0` | Três valores testados em 500 e 2000 VMs, sem diferença clara; ficou a regra `g / ln 20` | Pouco |
+| `iteracoes` | Mantido porque atingia o ótimo nessas instâncias | Sim |
+| `ε`, `t_min` | Regras derivadas do degrau de custo | Não |
+
+Consequências:
+
+- A taxa de acerto de **23 em 25 é otimista**, como avaliar um modelo nos próprios
+  dados de treino. As sementes 0–3 usadas na calibração estão entre as cinco
+  reportadas.
+- A redução de custo sobre o FFD (2,7–5,4%) também vem da versão calibrada. A primeira
+  versão, antes de qualquer ajuste, reduzia menos: 2240 → 2160 (3,6%) com 500 VMs,
+  2980 → 2900–2940 (1,3–2,7%) com 1000 e 4520 → 4420–4460 (1,3–2,2%) com 2000.
+- O desempenho em instâncias novas **não foi medido**.
+
+Para uma avaliação justa, rode o SA **sem alterar nada** em instâncias que não
+entraram no ajuste. Exemplos: outros tamanhos (`make sa NS_SA="300 750 1500"`, que
+gera as instâncias) ou outros trechos do vmtable. Obtenha o ótimo de cada uma com
+`bpp-solvers --solver gurobi --reforcos simetria` e compare.

@@ -53,7 +53,7 @@ uv run bpp-solvers data/instancias/instancia_300_vms.csv   # o runner gera se fa
 | `scripts/slurm.sbatch` | Job SLURM genérico usado por `make slurm` e `make slurm-experimentos` |
 | `docs/cluster.md` | Execução no cluster: um job por execução, estimativa de tempo/memória |
 | `docs/modelo.md` | Modelo, decisões de implementação e formato da saída |
-| `docs/heuristica.md` | Simulated Annealing: vizinhanças, parâmetros, desvios do texto da seção 5 e resultados |
+| `docs/heuristica.md` | Simulated Annealing: vizinhanças, parâmetros, resultados e limitação (calibrado nas mesmas instâncias em que é avaliado) |
 
 Comandos instalados no ambiente (`uv run <comando> --help`): `bpp-dataset`, `bpp-sintetico`, `bpp-solvers`, `bpp-sa`, `bpp-tabela`, `bpp-validador`, `bpp-slurm`, `bpp-juntar`.
 
