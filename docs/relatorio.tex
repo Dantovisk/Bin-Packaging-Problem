@@ -51,7 +51,8 @@ heurísticas; Beloglazov et al.\ \cite{beloglazov2012} propuseram heurísticas d
 alocação orientadas a energia; e revisões como a de Mann \cite{mann2015} catalogam
 os diversos modelos e algoritmos empregados. Uma limitação recorrente é o uso de
 instâncias sintéticas. Para contorná-la, este trabalho utiliza demandas reais de
-CPU e memória extraídas do \textit{Azure Public Dataset} \cite{cortez2017}.
+CPU e memória extraídas do \textit{Azure Public Dataset}
+\cite{cortez2017,azuredata2026}.
 
 Dessa forma, nesse trabalho o problema é tratado como um \textit{Vector Bin Packing}
 bidimensional com servidores heterogêneos, cujo objetivo é minimizar o custo total
@@ -64,7 +65,7 @@ otimalidade é medida em relação a um limitante inferior de custo.
 
 
 \section{Obtenção do Dataset Real}
-Para aproximar o problema de otimização de um cenário real da indústria, as demandas das instâncias a serem alocadas foram extraídas do \textit{Azure Public Dataset}, um repositório de traces autênticos de máquinas virtuais operadas nos datacenters da Microsoft \cite{cortez2017}. 
+Para aproximar o problema de otimização de um cenário real da indústria, as demandas das instâncias a serem alocadas foram extraídas do \textit{Azure Public Dataset}, um repositório de traces autênticos de máquinas virtuais operadas nos datacenters da Microsoft \cite{cortez2017,azuredata2026}.
 
 O dataset original possui metadados de milhões de máquinas, incluindo métricas dinâmicas de uso. Contudo, como a natureza do problema clássico de \textit{Bin Packing} estudado é determinística e estática, procedeu-se com uma etapa de pré-processamento estrutural.
 
@@ -78,11 +79,11 @@ Esta abordagem isola as restrições multidimensionais mantendo o realismo dos t
 
 \subsection{Definição das Capacidades e Custos dos Servidores Físicos}
 
-Embora os \textit{traces} públicos forneçam com precisão a demanda das máquinas virtuais, provedores de nuvem como Microsoft, Amazon e Google não divulgam a topologia exata e a capacidade física de seus servidores base (os hospedeiros) por questões de segurança e segredo industrial.
+Embora os \textit{traces} públicos forneçam a demanda das máquinas virtuais, eles não especificam o catálogo nem os custos dos servidores físicos usados como hospedeiros neste modelo.
 
-Para contornar essa limitação estrutural e garantir a validade prática do modelo de minimização de custos, as capacidades físicas (\textit{cores} e memória) foram sintetizadas com base em especificações públicas de servidores corporativos de mercado e ofertas de infraestrutura dedicada (como \textit{Azure Dedicated Host} e \textit{AWS EC2 Bare Metal}).
+Para representar essa heterogeneidade, definimos perfis hipotéticos inspirados em categorias e configurações públicas de hospedeiros dedicados e instâncias de nuvem, como \textit{Azure Dedicated Host} e as famílias de propósito geral, memória e computação do \textit{Amazon EC2} \cite{azurededicatedhost,awsinstancetypes}. Os valores de capacidade e custo apresentados a seguir são parâmetros estipulados para este estudo: não correspondem a SKUs nem a preços específicos desses provedores.
 
-A modelagem proposta admite $m$ tipos de servidores heterogêneos. Neste trabalho, foram estipulados $m = 3$ perfis baseados em arquiteturas modernas \textit{dual-socket} (ex: famílias Intel Xeon Scalable ou AMD EPYC):
+A modelagem proposta admite $m$ tipos de servidores heterogêneos. Neste trabalho, foram estipulados $m = 3$ perfis:
 
 \begin{itemize}
     \item \textbf{Servidor Tipo 1 (Uso Geral):} Configuração balanceada clássica. Capacidade de 64 \textit{cores} e 256 GB de RAM. Custo base de operação estipulado em 100 unidades monetárias.
@@ -982,7 +983,16 @@ cada plano.
 \begin{thebibliography}{99}
 
 \bibitem{cortez2017}
-E. Cortez, A. Bonde, A. Muzio, M. Russinovich, M. Fontoura, and R. Bianchini, \textit{Resource Central: Understanding and Predicting Workloads for Improved Resource Management in Large Cloud Platforms}. In Proceedings of the 26th Symposium on Operating Systems Principles (SOSP '17). Association for Computing Machinery, New York, NY, USA, 2017.
+E. Cortez, A. Bonde, A. Muzio, M. Russinovich, M. Fontoura, and R. Bianchini, ``Resource Central: Understanding and Predicting Workloads for Improved Resource Management in Large Cloud Platforms,'' in \textit{Proceedings of the 26th ACM Symposium on Operating Systems Principles (SOSP '17)}, New York, NY, USA: ACM, 2017, pp.~153--167. doi: \href{https://doi.org/10.1145/3132747.3132772}{10.1145/3132747.3132772}.
+
+\bibitem{azuredata2026}
+Azure, ``Azure Public Dataset V1,'' GitHub release \texttt{dataset-v1}, 2026. [Online]. Disponível em: \url{https://github.com/Azure/AzurePublicDataset/releases/tag/dataset-v1}. Acesso em: 6 dez. 2026.
+
+\bibitem{azurededicatedhost}
+Microsoft, ``Overview of Azure Dedicated Hosts for virtual machines,'' Microsoft Learn. [Online]. Disponível em: \url{https://learn.microsoft.com/en-us/azure/virtual-machines/dedicated-hosts/overview}. Acesso em: 6 dez. 2026.
+
+\bibitem{awsinstancetypes}
+Amazon Web Services, ``Amazon EC2 instance types,'' Amazon EC2 User Guide. [Online]. Disponível em: \url{https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html}. Acesso em: 6 dez. 2026.
 
 \bibitem{masanet2020}
 E. Masanet, A. Shehabi, N. Lei, S. Smith, and J. Koomey, ``Recalibrating global data center energy-use estimates,'' \textit{Science}, vol.~367, no.~6481, pp.~984--986, 2020.
@@ -1012,7 +1022,7 @@ A. Caprara and P. Toth, ``Lower bounds and algorithms for the 2-dimensional vect
 H. I. Christensen, A. Khan, S. Pokutta, and P. Tetali, ``Approximation and online algorithms for multidimensional bin packing: A survey,'' \textit{Computer Science Review}, vol.~24, pp.~63--79, 2017.
 
 \bibitem{panigrahy2011}
-R. Panigrahy, K. Talwar, L. Uyeda, and U. Wieder, ``Heuristics for vector bin packing,'' Microsoft Research, Tech. Rep., 2011.
+R. Panigrahy, K. Talwar, L. Uyeda, and U. Wieder, ``Heuristics for Vector Bin Packing,'' Microsoft Research, Jan. 2011. [Online]. Disponível em: \url{https://www.microsoft.com/en-us/research/publication/heuristics-for-vector-bin-packing/}. Acesso em: 6 dez. 2026.
 
 \bibitem{friesen1986}
 D. K. Friesen and M. A. Langston, ``Variable sized bin packing,'' \textit{SIAM Journal on Computing}, vol.~15, no.~1, pp.~222--230, 1986.
