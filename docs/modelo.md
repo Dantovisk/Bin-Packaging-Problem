@@ -125,7 +125,7 @@ configuração, ex.: `scip+simetria`, `scip+nenhum+S=n`), no formato da seção 
 `make validador` (ou `bpp-validador`) confere cada JSON contra a instância CSV indicada
 no campo `instancia` (procurada em `data/instancias/` e `data/instancias/teste/`; uma
 instância real ausente é gerada a partir do dataset). Não usa o código dos solvers.
-Todos os experimentos (`solvers`, `reforcos`, `s-ingenuo`, `teste-sintetico`) gravam
+Todos os experimentos (`solvers`, `reforcos`, `s-ingenuo`, `teste-sintetico`, `sa`) gravam
 JSON; execuções sem solução (`erro`, `sem_solucao`, `inviavel`) não geram arquivo.
 
 Erros (solução inválida, código de saída 1):
@@ -143,7 +143,7 @@ custo não declarado.
 make validador                                               # resultados/solucoes/ e subpastas
 make validador JSONS="resultados/solucoes/instancia_50_vms__scip.json"
 make validador JSONS="resultados/solucoes/reforcos resultados/teste/solucoes"
-make validador JSONS="saida_sa/*.json"                        # soluções de outro método
+make validador JSONS=resultados/solucoes/sa                    # soluções do SA (docs/heuristica.md)
 ```
 
 `JSONS` aceita arquivos, pastas (percorridas com subpastas) e curingas.
