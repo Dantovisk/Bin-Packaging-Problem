@@ -236,11 +236,15 @@ tamanho os solvers deixam de dar conta do problema.
 máquina (um notebook com processador Intel Core i5-1335U, 8~GB de memória e
 Ubuntu~24.04), com o mesmo limite de 600~s (10~minutos) por execução e usando
 um único núcleo do processador: o SCIP não usa mais de um, e dar mais núcleos
-só ao Gurobi seria uma vantagem injusta. Cada configuração foi executada uma
-vez. Todas as soluções foram conferidas: cada VM está em exatamente um
-servidor, e nenhum servidor recebe mais CPU ou memória do que comporta. As
-soluções da tabela de resultados da seção~\ref{sec:resultados-solvers} foram
-aprovadas pelo validador independente da seção~\ref{sec:limitantes}.
+só ao Gurobi seria uma vantagem injusta. Além do limite de tempo, ambos
+usaram tolerância relativa de gap de $10^{-4}$ (0,01\%); atingir essa tolerância
+pode encerrar a busca sem provar otimalidade exata. Nas tabelas, uma solução só
+é considerada ótima provada quando seu custo coincide com o limite inferior
+(gap zero). Cada configuração foi executada uma vez. Todas as soluções foram
+conferidas: cada VM está em exatamente um servidor, e nenhum servidor recebe
+mais CPU ou memória do que comporta. As soluções da tabela de resultados da
+seção~\ref{sec:resultados-solvers} foram aprovadas pelo validador independente
+da seção~\ref{sec:limitantes}.
 
 \paragraph{O que medimos.} Enquanto trabalha, o solver acompanha dois números:
 \begin{itemize}
