@@ -106,8 +106,10 @@ Cada execução **acrescenta** uma linha ao CSV de saída (não sobrescreve).
 bound_arred, gap_arred, tempo, servidores_tipo1/2/3, servidores_vazios, ub_guloso, lb1/lb2/lb3, gap_lb3, S_1/S_2/S_3, n_vars,
 n_restricoes, nos, tempo_limite, threads, warm_start, escala_custo, valida, mensagem, maquina, data.
 
-Status: `otimo`, `limite_tempo` (tem solução, não provou otimalidade), `sem_solucao`,
-`inviavel`, `erro` (ex.: licença restrita do Gurobi).
+Status: `otimo` (bound coincide com a solução dentro da tolerância numérica),
+`gap_limit` (a tolerância de gap configurada foi atingida, sem prova de ótimo),
+`limite_tempo` (tem solução, não provou otimalidade), `sem_solucao`, `inviavel`,
+`erro` (ex.: licença restrita do Gurobi).
 
 `resultados/solucoes/<instancia>__<metodo>.json` (reforços em `solucoes/reforcos/`, `S_k = n` em
 `solucoes/s_ingenuo/`, sintéticas em `resultados/teste/solucoes/`; `<metodo>` inclui a

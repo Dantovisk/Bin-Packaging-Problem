@@ -162,7 +162,9 @@ slurm: setup ## Submete `make SLURM_ALVO` como um único job SLURM (repassa as v
 		scripts/slurm.sbatch make $(SLURM_ALVO) \
 		NS="$(NS)" SOLVERS="$(SOLVERS)" TEMPO=$(TEMPO) THREADS=$(THREADS) \
 		REFORCOS=$(REFORCOS) SAIDA=$(SAIDA) SOLUCOES="$(SOLUCOES)" \
-		DATA_DIR=$(DATA_DIR) RESULT_DIR=$(RESULT_DIR) EXTRA_ARGS="$(EXTRA_ARGS)"
+		DATA_DIR=$(DATA_DIR) RESULT_DIR=$(RESULT_DIR) EXTRA_ARGS="$(EXTRA_ARGS)" \
+		NS_SA="$(NS_SA)" SEMENTES="$(SEMENTES)" ITER_SA=$(ITER_SA) \
+		TEMPO_SA=$(TEMPO_SA) SA_ARGS="$(SA_ARGS)"
 
 clean: ## Remove .venv e caches
 	rm -rf .venv .pytest_cache

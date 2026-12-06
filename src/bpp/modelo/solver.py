@@ -45,6 +45,10 @@ class Solver(ABC):
         if res.status == "limite_tempo" and res.solucao is None:
             res.status = "sem_solucao"
         res.gap = calcular_gap(res.custo, res.bound)
+        if res.status == "gap_limit" and res.gap is not None and res.gap <= 1e-8:
+            res.status = "otimo"
+        elif res.status == "otimo" and res.gap is not None and res.gap > 1e-8:
+            res.status = "gap_limit"
         res.extra.setdefault("tempo_total", time.perf_counter() - t0)
         return res
 

@@ -40,7 +40,7 @@ class Opcoes:
 
 @dataclass
 class Resultado:
-    status: str                 # otimo | limite_tempo | inviavel | sem_solucao | erro
+    status: str                 # otimo | gap_limit | limite_tempo | inviavel | sem_solucao | erro
     custo: float | None
     bound: float | None
     gap: float | None

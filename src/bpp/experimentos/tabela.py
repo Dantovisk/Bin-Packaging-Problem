@@ -21,9 +21,10 @@ from collections import defaultdict
 from statistics import mean
 
 STATUS = {"otimo": "Ótimo", "limite_tempo": "Limite de tempo", "sem_solucao": "Sem solução",
-          "inviavel": "Inviável", "erro": "Erro"}
+          "gap_limit": "Gap tolerado", "inviavel": "Inviável", "erro": "Erro"}
 # No LaTeX a coluna Status vira "Ótimo provado?" (Sim/Não), mais fácil de ler no relatório
-STATUS_LATEX = {**STATUS, "otimo": "Sim", "limite_tempo": "Não", "sem_solucao": "Não"}
+STATUS_LATEX = {**STATUS, "otimo": "Sim", "gap_limit": "Não",
+                "limite_tempo": "Não", "sem_solucao": "Não"}
 # Cabeçalho em duas linhas no LaTeX: (linha de cima, linha de baixo)
 CAB_LATEX = {"Status": ("Ótimo", "provado?"), "Bound": ("Limite", "inferior"),
              "Servidores (T1/T2/T3)": ("Servidores", "T1/T2/T3")}

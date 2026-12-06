@@ -100,6 +100,8 @@ def ler_csv(caminho: str, col_id: str | None = None, col_cpu: str | None = None,
         try:
             c_id = _achar_coluna(cab, NOMES_ID, col_id)
         except KeyError:
+            if col_id is not None:
+                raise
             c_id = None  # sem coluna de id: usa o número da linha
 
         ids, cpu, ram = [], [], []

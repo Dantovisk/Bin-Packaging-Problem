@@ -1,4 +1,5 @@
 import csv
+import subprocess
 from pathlib import Path
 
 from bpp.experimentos.rodar import COLUNAS
@@ -28,6 +29,21 @@ def test_recursos_acima_do_limite_do_solver():
     _, mem_ing = recursos(Execucao("s_ingenuo", 2000, "scip", "nenhum"), 12_006_000,
                           600, 1.5, 300, 2, 2)
     assert mem_ing > mem
+
+
+def test_make_slurm_preserva_parametros_de_sa():
+    cmd = [
+        "make", "-n", "slurm", "SLURM_ALVO=sa", "NS_SA=500 2000", "SEMENTES=2 7",
+        "ITER_SA=400000", "TEMPO_SA=45",
+        "SA_ARGS=--t0 2 --probs 0.4 0.3 0.1 0.2",
+    ]
+    res = subprocess.run(cmd, cwd=RAIZ, capture_output=True, text=True, check=True)
+
+    assert 'NS_SA="500 2000"' in res.stdout
+    assert 'SEMENTES="2 7"' in res.stdout
+    assert "ITER_SA=400000" in res.stdout
+    assert "TEMPO_SA=45" in res.stdout
+    assert 'SA_ARGS="--t0 2 --probs 0.4 0.3 0.1 0.2"' in res.stdout
 
 
 def test_juntar_acrescenta_e_marca(tmp_path):

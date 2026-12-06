@@ -9,7 +9,7 @@ from bpp.modelo.solver import DadosModelo, Solver
 
 _STATUS = {
     "optimal": "otimo",
-    "gaplimit": "otimo",       # parou por atingir a tolerância de gap
+    "gaplimit": "gap_limit",   # atingiu a tolerância, sem necessariamente provar ótimo
     "timelimit": "limite_tempo",
     "infeasible": "inviavel",
 }
