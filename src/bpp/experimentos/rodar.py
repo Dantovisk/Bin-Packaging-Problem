@@ -147,11 +147,11 @@ def rodar_instancia(caminho: str, solver: str, op: Opcoes, nome_config: str = "n
     }
 
 
-def anexar_csv(linha: dict, caminho: str) -> None:
+def anexar_csv(linha: dict, caminho: str, colunas: list[str] = COLUNAS) -> None:
     os.makedirs(os.path.dirname(caminho) or ".", exist_ok=True)
     novo = not os.path.exists(caminho)
     with open(caminho, "a", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=COLUNAS)
+        w = csv.DictWriter(f, fieldnames=colunas)
         if novo:
             w.writeheader()
         w.writerow(linha)

@@ -8,10 +8,17 @@ formato da tabela de resultados do relatorio/secao_solvers.tex). No LaTeX os nú
 saem com vírgula decimal, como no texto do relatório.
 
 Se a mesma (instância, método, reforços) aparecer mais de uma vez no CSV, vale a última.
+
+Com --sa, monta a tabela da seção 5 (SA x ótimo) a partir de resultados/sa.csv; o ótimo
+z* e o tempo do Gurobi+(R2) vêm dos CSVs dos solvers em --ref:
+
+    bpp-tabela resultados/sa.csv --sa --ref resultados/solvers.csv resultados/reforcos.csv --latex
 """
 
 import argparse
 import csv
+from collections import defaultdict
+from statistics import mean
 
 STATUS = {"otimo": "Ótimo", "limite_tempo": "Limite de tempo", "sem_solucao": "Sem solução",
           "inviavel": "Inviável", "erro": "Erro"}
@@ -79,12 +86,67 @@ def tabela(linhas, latex=False, com_reforcos=True):
     return "\n".join(out)
 
 
+def _ler(caminho):
+    with open(caminho, encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def tabela_sa(caminho_sa, referencias, latex=False):
+    """Uma linha por instância, agregando as sementes (última execução de cada uma)."""
+    por_inst = defaultdict(dict)
+    for r in _ler(caminho_sa):
+        por_inst[r["instancia"]][r["semente"]] = r
+    otimo, t_r2 = {}, {}
+    for caminho in referencias:
+        for r in _ler(caminho):
+            if r["status"] != "otimo":
+                continue
+            otimo[r["instancia"]] = min(float(r["custo"]), otimo.get(r["instancia"], float("inf")))
+            if r["metodo"] == "gurobi" and r["reforcos"] == "simetria":
+                t_r2[r["instancia"]] = r["tempo"]
+
+    v = latex
+    cab = [("", "$n$" if latex else "n"), ("Guloso", "(UB)"), ("", "LB3"), ("Ótimo", "z*"),
+           ("SA", "melhor"), ("SA", "média"), ("Gap z*", "(média)"), ("Atingiu", "z*"),
+           ("Tempo até a", "melhor (s)"), ("Tempo", "total (s)"), ("Tempo", "Gurobi+R2 (s)")]
+    corpo = []
+    for nome, sementes in sorted(por_inst.items(), key=lambda x: int(next(iter(x[1].values()))["n_vms"])):
+        rs = list(sementes.values())
+        custos = [float(r["custo"]) for r in rs]
+        z = otimo.get(nome)
+        gap = "–" if z is None else fmt(mean((c - z) / z for c in custos), pct=True, virgula=v)
+        corpo.append([rs[0]["n_vms"], fmt(rs[0]["ub_guloso"], 0), fmt(rs[0]["lb3"], 0),
+                      fmt(z, 0), fmt(min(custos), 0), fmt(mean(custos), 1, virgula=v), gap,
+                      "–" if z is None else f"{sum(c <= z for c in custos)}/{len(rs)}",
+                      fmt(mean(float(r["tempo_melhor"]) for r in rs), 2, virgula=v),
+                      fmt(mean(float(r["tempo"]) for r in rs), 2, virgula=v),
+                      fmt(t_r2.get(nome), 2, virgula=v)])
+    if not latex:
+        out = ["| " + " | ".join(f"{a} {b}".strip() for a, b in cab) + " |",
+               "|" + "---|" * len(cab)]
+        return "\n".join(out + ["| " + " | ".join(l) + " |" for l in corpo])
+    cab = [(a.replace("z*", "$z^*$"), b.replace("z*", "$z^*$").replace("LB3", "$\\mathrm{LB}_3$"))
+           for a, b in cab]
+    out = ["\\begin{tabular}{" + " ".join("r" for _ in cab) + "}", "\\hline",
+           " & ".join(a for a, _ in cab) + " \\\\", " & ".join(b for _, b in cab) + " \\\\",
+           "\\hline"]
+    out += [" & ".join(c.replace("%", "\\%") for c in l) + " \\\\" for l in corpo]
+    out += ["\\hline", "\\end{tabular}"]
+    return "\n".join(out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("csv")
     ap.add_argument("--latex", action="store_true")
     ap.add_argument("--reforcos", help="filtrar uma configuração (ex.: nenhum)")
+    ap.add_argument("--sa", action="store_true", help="CSV do bpp-sa: tabela da seção 5")
+    ap.add_argument("--ref", nargs="*", default=["resultados/solvers.csv", "resultados/reforcos.csv"],
+                    help="CSVs dos solvers de onde sai o ótimo z* (com --sa)")
     a = ap.parse_args()
+    if a.sa:
+        print(tabela_sa(a.csv, a.ref, a.latex))
+        return
     linhas = carregar(a.csv)
     if a.reforcos:
         linhas = [r for r in linhas if r["reforcos"] == a.reforcos]

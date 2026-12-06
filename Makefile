@@ -34,6 +34,14 @@ TEMPO_TESTE   ?= 60
 TABELA_ARGS   ?= --latex --reforcos nenhum
 JSONS         ?= $(SOLUCOES)
 
+# --- Simulated Annealing (docs/heuristica.md) -------------------------------
+NS_SA       ?= $(NS)
+SEMENTES    ?= 0 1 2 3 4
+ITER_SA     ?= 200000
+TEMPO_SA    ?= 60
+SA_ARGS     ?=
+TABELA_SA_ARGS ?= --latex
+
 # --- SLURM ------------------------------------------------------------------
 SLURM_ALVO     ?= solvers
 SLURM_CPUS     ?= $(THREADS)
@@ -59,9 +67,9 @@ INSTANCIAS     = $(call instancias_de,$(NS))
 COMUM          = --solver $(SOLVERS) --tempo $(TEMPO) --threads $(THREADS) $(EXTRA_ARGS)
 
 .DEFAULT_GOAL := help
-.PHONY: help uv setup dados instancias sinteticas solvers reforcos s-ingenuo \
-        experimentos teste-sintetico tabela validador test slurm slurm-experimentos juntar \
-        clean clean-dados
+.PHONY: help uv setup dados instancias sinteticas solvers reforcos s-ingenuo sa \
+        experimentos teste-sintetico tabela tabela-sa validador test slurm slurm-experimentos \
+        juntar clean clean-dados
 
 help: ## Mostra esta ajuda
 	@echo "Uso: make <alvo> [VAR=valor ...]"
@@ -72,7 +80,8 @@ help: ## Mostra esta ajuda
 	@echo "Variáveis (valor atual):"
 	@printf "  %-14s %s\n" NS "$(NS)" SOLVERS "$(SOLVERS)" TEMPO "$(TEMPO)" \
 		THREADS "$(THREADS)" REFORCOS "$(REFORCOS)" SAIDA "$(SAIDA)" \
-		SOLUCOES "$(SOLUCOES)" EXTRA_ARGS "$(EXTRA_ARGS)" DATA_DIR "$(DATA_DIR)" \
+		SOLUCOES "$(SOLUCOES)" EXTRA_ARGS "$(EXTRA_ARGS)" SEMENTES "$(SEMENTES)" \
+		ITER_SA "$(ITER_SA)" TEMPO_SA "$(TEMPO_SA)" DATA_DIR "$(DATA_DIR)" \
 		RESULT_DIR "$(RESULT_DIR)" SLURM_ALVO "$(SLURM_ALVO)" SLURM_CPUS "$(SLURM_CPUS)" \
 		SLURM_MEM "$(SLURM_MEM)" SLURM_TEMPO "$(SLURM_TEMPO)" SLURM_PARTICAO "$(SLURM_PARTICAO)" \
 		SLURM_FOLGA "$(SLURM_FOLGA)" SLURM_MARGEM "$(SLURM_MARGEM)" \
@@ -106,7 +115,11 @@ s-ingenuo: ## Comparação com S_k = n em NS_INGENUO (padrão: NS; ~3n² variáv
 	$(RUN) bpp-solvers $(call instancias_de,$(NS_INGENUO)) $(COMUM) --s-ingenuo \
 		--saida $(RESULT_DIR)/s_ingenuo.csv --solucoes "$(call sol_dir,s_ingenuo)"
 
-experimentos: solvers reforcos s-ingenuo ## Roda tudo do relatório
+sa: ## Simulated Annealing (seção 5) em NS_SA x SEMENTES, grava resultados/sa.csv
+	$(RUN) bpp-sa $(call instancias_de,$(NS_SA)) --sementes $(SEMENTES) --iteracoes $(ITER_SA) \
+		--tempo $(TEMPO_SA) $(SA_ARGS) --saida $(RESULT_DIR)/sa.csv --solucoes "$(call sol_dir,sa)"
+
+experimentos: solvers reforcos s-ingenuo ## Roda os experimentos dos solvers (o SA é `make sa`)
 
 teste-sintetico: ## Roda os solvers nas instâncias sintéticas (TEMPO_TESTE s)
 	$(RUN) bpp-solvers "$(TESTE_DIR)/*.csv" --solver $(SOLVERS) --tempo $(TEMPO_TESTE) \
@@ -115,6 +128,10 @@ teste-sintetico: ## Roda os solvers nas instâncias sintéticas (TEMPO_TESTE s)
 
 tabela: ## Tabela de resultados a partir de SAIDA (TABELA_ARGS)
 	@$(RUN) bpp-tabela $(SAIDA) $(TABELA_ARGS)
+
+tabela-sa: ## Tabela da seção 5 (SA x ótimo z* dos solvers) a partir de resultados/sa.csv
+	@$(RUN) bpp-tabela $(RESULT_DIR)/sa.csv --sa \
+		--ref $(SAIDA) $(RESULT_DIR)/reforcos.csv $(TABELA_SA_ARGS)
 
 validador: ## Valida os JSONs de solução contra os CSVs (JSONS: arquivos, pastas ou curingas)
 	$(RUN) bpp-validador $(JSONS) --inst-dir $(INST_DIR) $(TESTE_DIR) --raw-dir $(RAW_DIR)

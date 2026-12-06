@@ -1,7 +1,7 @@
 [project]
 name = "bpp"
 version = "0.1.0"
-description = "Bin packing 2D com servidores heterogêneos (alocação de VMs) via Gurobi e SCIP"
+description = "Bin packing 2D com servidores heterogêneos (alocação de VMs) via Gurobi, SCIP e Simulated Annealing"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -14,6 +14,7 @@ dependencies = [
 bpp-dataset = "bpp.dados.azure:main"
 bpp-sintetico = "bpp.dados.sintetico:main"
 bpp-solvers = "bpp.experimentos.rodar:main"
+bpp-sa = "bpp.experimentos.rodar_sa:main"
 bpp-tabela = "bpp.experimentos.tabela:main"
 bpp-validador = "bpp.experimentos.validador:main"
 bpp-slurm = "bpp.experimentos.slurm:main"
