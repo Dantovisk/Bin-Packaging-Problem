@@ -14,8 +14,8 @@
   - `make teste-sintetico`
   - `make validador JSONS="resultados/solucoes/instancia_50_vms__scip.json"`
 - `make help` lista os alvos e todas as variáveis configuráveis.
-- Configuração local persistente: copie `config.mk.example` para `config.mk`. Use `config.mk` para caminhos, threads, licença Gurobi e recursos SLURM; ele é ignorado pelo Git.
-- Gurobi exige licença adequada para instâncias grandes. SCIP é a opção sem licença especial. Em clusters, consulte `docs/cluster.md` antes de alterar SLURM ou licenciamento.
+- Configuração local persistente: copie `config.mk.example` para `config.mk`. Use `config.mk` para caminhos, threads e licença Gurobi; ele é ignorado pelo Git.
+- Gurobi exige licença adequada para instâncias grandes. SCIP é a opção sem licença especial.
 
 ## Arquitetura
 
@@ -28,9 +28,8 @@
 - `src/bpp/experimentos/rodar.py` e `rodar_sa.py`: CLIs dos experimentos, escrita das linhas de CSV e dos JSONs de solução.
 - `src/bpp/dados/azure.py`: download do Azure Public Dataset e geração das instâncias reais sob demanda.
 - `src/bpp/experimentos/validador.py`: validação independente das soluções contra os CSVs de instância.
-- `src/bpp/experimentos/slurm.py`: planejamento, submissão e junção dos experimentos em cluster.
 
-Os comandos instalados pelo projeto são `bpp-dataset`, `bpp-sintetico`, `bpp-solvers`, `bpp-sa`, `bpp-tabela`, `bpp-validador`, `bpp-slurm` e `bpp-juntar`; `make` é a interface principal para experimentos.
+Os comandos instalados pelo projeto são `bpp-dataset`, `bpp-sintetico`, `bpp-solvers`, `bpp-sa`, `bpp-tabela` e `bpp-validador`; `make` é a interface principal para experimentos.
 
 ## Convenções específicas
 

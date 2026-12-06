@@ -162,5 +162,3 @@ cython_debug/
 # Projeto
 data/raw/
 config.mk
-logs/
-resultados/parcial/

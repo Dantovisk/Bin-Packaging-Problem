@@ -22,7 +22,7 @@ make solvers NS="50 100" SOLVERS=scip TEMPO=60
 make solvers EXTRA_ARGS="--verbose --semente 3" SAIDA=resultados/meu_teste.csv
 ```
 
-Para fixar configurações da máquina (caminhos, threads, cluster), copie `config.mk.example` para `config.mk` (ignorado pelo git).
+Para fixar configurações locais (caminhos, threads e licença Gurobi), copie `config.mk.example` para `config.mk` (ignorado pelo git).
 
 ## Dataset
 
@@ -43,19 +43,17 @@ uv run bpp-solvers data/instancias/instancia_300_vms.csv   # o runner gera se fa
 | `src/bpp/dados/` | `azure.py` (download do dataset e geração das instâncias), `sintetico.py` (instâncias sintéticas) |
 | `src/bpp/modelo/` | Leitura da instância, limitantes, classe base `Solver` e os modelos Gurobi/SCIP — ver [`docs/modelo.md`](docs/modelo.md) |
 | `src/bpp/heuristica/` | `sa.py`: Simulated Annealing (seção 5) — ver [`docs/heuristica.md`](docs/heuristica.md) |
-| `src/bpp/experimentos/` | `rodar.py` (roda os solvers e grava CSV/JSON), `rodar_sa.py` (roda o SA e grava CSV/JSON), `tabela.py` (tabelas Markdown/LaTeX), `validador.py` (validação das soluções JSON), `slurm.py` (submissão SLURM e junção dos CSVs) |
+| `src/bpp/experimentos/` | `rodar.py` (roda os solvers e grava CSV/JSON), `rodar_sa.py` (roda o SA e grava CSV/JSON), `tabela.py` (tabelas Markdown/LaTeX), `validador.py` (validação das soluções JSON) |
 | `data/raw/` | Dataset bruto baixado (não versionado) |
 | `data/instancias/` | Instâncias reais `instancia_<N>_vms.csv` |
 | `data/instancias/teste/` | Instâncias sintéticas, só para testar o código |
 | `resultados/` | `solvers.csv` (resultados principais), `reforcos.csv`, `s_ingenuo.csv`, `sa.csv` e `solucoes/` (JSONs das soluções; `reforcos/`, `s_ingenuo/` e `sa/` em subpastas) |
 | `resultados/teste/` | Resultados das instâncias sintéticas |
 | `tests/` | Testes (`make test`) |
-| `scripts/slurm.sbatch` | Job SLURM genérico usado por `make slurm` e `make slurm-experimentos` |
-| `docs/cluster.md` | Execução no cluster: um job por execução, estimativa de tempo/memória |
 | `docs/modelo.md` | Modelo, decisões de implementação e formato da saída |
 | `docs/heuristica.md` | Simulated Annealing: vizinhanças, parâmetros, resultados e limitação (calibrado nas mesmas instâncias em que é avaliado) |
 
-Comandos instalados no ambiente (`uv run <comando> --help`): `bpp-dataset`, `bpp-sintetico`, `bpp-solvers`, `bpp-sa`, `bpp-tabela`, `bpp-validador`, `bpp-slurm`, `bpp-juntar`.
+Comandos instalados no ambiente (`uv run <comando> --help`): `bpp-dataset`, `bpp-sintetico`, `bpp-solvers`, `bpp-sa`, `bpp-tabela`, `bpp-validador`.
 
 ## Alvos do Makefile
 
@@ -73,9 +71,6 @@ Comandos instalados no ambiente (`uv run <comando> --help`): `bpp-dataset`, `bpp
 | `tabela-sa` | Tabela da seção 5 a partir de `resultados/sa.csv`, com z* de `SAIDA` e `reforcos.csv` (`TABELA_SA_ARGS`, padrão `--latex`) |
 | `validador` | Valida os JSONs de solução contra as instâncias (`JSONS`, padrão `resultados/solucoes` com subpastas) |
 | `test` | pytest |
-| `slurm-experimentos` | `experimentos` no SLURM, um job por execução + junção dos CSVs |
-| `juntar` | Junta manualmente os CSVs parciais de uma `RODADA` |
-| `slurm` | Submete `make $(SLURM_ALVO)` como um único job SLURM |
 | `clean` / `clean-dados` | Remove `.venv` e caches / remove `data/raw` |
 
 Cada execução dos solvers **acrescenta** linhas ao CSV de saída (não sobrescreve).
@@ -84,17 +79,7 @@ Cada execução dos solvers **acrescenta** linhas ao CSV de saída (não sobresc
 O `s-ingenuo` cria 3n² + 3n variáveis (12 milhões em 2000 VMs): exige muita RAM e tempo só
 para montar o modelo. Para limitar: `make s-ingenuo NS_INGENUO="50 100 500"`.
 
-## Cluster (SLURM)
-
-```bash
-make slurm-experimentos SLURM_DRY=1        # mostra o plano: 1 job por execução, tempo e memória estimados
-make slurm-experimentos SLURM_PARTICAO=cpu # submete tudo do relatório em paralelo e junta os CSVs no fim
-make slurm SLURM_ALVO=reforcos             # alternativa: um único job rodando `make reforcos` em sequência
-```
-
-`slurm-experimentos` submete cada execução (instância × solver × reforço) como job independente, com `--time` e `--mem` estimados pelo tamanho do modelo, e um job final que junta os CSVs parciais em `resultados/`. Detalhes, estimativas e ressubmissão: [`docs/cluster.md`](docs/cluster.md). Logs em `logs/`. Em clusters com cota pequena na home, aponte `UV_CACHE_DIR` e `UV_PROJECT_ENVIRONMENT` para o scratch no `config.mk`. Sem SLURM, basta rodar `make <alvo>` dentro do job do escalonador.
-
-**Gurobi**: o `gurobipy` instalado traz licença restrita (só instâncias pequenas). Para 100+ VMs é preciso a licença acadêmica (ver [`docs/modelo.md`](docs/modelo.md#instalação)); no cluster, defina `GRB_LICENSE_FILE` se o `gurobi.lic` não estiver na home.
+**Gurobi**: o `gurobipy` instalado traz licença restrita (só instâncias pequenas). Para 100+ VMs é preciso a licença acadêmica (ver [`docs/modelo.md`](docs/modelo.md#instalação)); defina `GRB_LICENSE_FILE` se o `gurobi.lic` não estiver na pasta do usuário.
 
 #### Referências
 

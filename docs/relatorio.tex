@@ -233,11 +233,10 @@ diferença nos resultados vem dos solvers, e não do modelo.
 particionador. As duas maiores foram incluídas para descobrir a partir de que
 tamanho os solvers deixam de dar conta do problema.
 
-\paragraph{Condições iguais para os dois.} Todas as execuções rodaram na mesma
-máquina (um notebook com processador Intel Core i5-1335U, 8~GB de memória e
-Ubuntu~24.04), com o mesmo limite de 600~s (10~minutos) por execução e usando
-um único núcleo do processador: o SCIP não usa mais de um, e dar mais núcleos
-só ao Gurobi seria uma vantagem injusta. Além do limite de tempo, ambos
+\paragraph{Condições iguais para os dois.} Os dois solvers usaram o mesmo
+limite de 600~s (10~minutos) por execução e um único núcleo do processador:
+o SCIP não usa mais de um, e dar mais núcleos só ao Gurobi seria uma vantagem
+injusta. Além do limite de tempo, ambos
 usaram tolerância relativa de gap de $10^{-4}$ (0,01\%); atingir essa tolerância
 pode encerrar a busca sem provar otimalidade exata. Nas tabelas, uma solução só
 é considerada ótima provada quando seu custo coincide com o limite inferior
@@ -245,7 +244,11 @@ pode encerrar a busca sem provar otimalidade exata. Nas tabelas, uma solução s
 conferidas: cada VM está em exatamente um servidor, e nenhum servidor recebe
 mais CPU ou memória do que comporta. As soluções da tabela de resultados da
 seção~\ref{sec:resultados-solvers} foram aprovadas pelo validador independente
-da seção~\ref{sec:limitantes}.
+da seção~\ref{sec:limitantes}. O limite de 600~s é o parâmetro configurado no
+solver, não um teto rígido para o tempo reportado: na execução SCIP de 2000
+VMs, a biblioteca reportou 761,13~s. O campo de tempo usa os valores reportados
+pelas bibliotecas dos solvers; o consumo de memória não foi registrado
+sistematicamente nos resultados e não é comparado neste relatório.
 
 \paragraph{O que medimos.} Enquanto trabalha, o solver acompanha dois números:
 \begin{itemize}
@@ -372,10 +375,7 @@ comportam de forma bem diferente:
   eram, de fato, as melhores possíveis: faltou apenas tempo para provar.
   \item O \textbf{SCIP} não melhora a solução gulosa em nenhuma das duas. Com
   2000 VMs, ele não consegue nem terminar a etapa inicial, em que calcula o
-  primeiro limite inferior, e só para depois de 761~s. Nessa execução, usou
-  4,2~GB de memória, contra 0,9~GB do Gurobi. Como o notebook tem 8~GB, parte
-  dos dados foi parar no disco, que é muito mais lento, o que também
-  prejudicou o SCIP.
+  primeiro limite inferior, e a biblioteca reporta 761~s de execução.
 \end{itemize}
 
 \paragraph{Referência para o método da seção~5.} A tabela abaixo reúne, para
@@ -453,9 +453,6 @@ de 4,97\%.} \\
 \end{tabular}
 \end{center}
 
-Os tempos ``sem reforços'' desta tabela vêm de outra execução e diferem em até
-cerca de 5\% dos da tabela de resultados.
-
 \paragraph{(R1) atrapalha.} Ela deixou os dois solvers mais lentos em todos os
 casos. Na instância de 500 VMs, (R1) acrescenta 28\,000 restrições a um modelo
 que tinha 612, e cada passo do solver fica muito mais pesado: o Gurobi ficou
@@ -495,7 +492,7 @@ No Gurobi, o número de subproblemas examinados cai de 1\,068 para 17 com 1000
 VMs e de 2\,557 para 29 com 2000 VMs. Os custos provados são os mesmos que o
 Gurobi já tinha encontrado sem (R2). Já o SCIP, mesmo com (R2), não resolve a
 instância de 2000 VMs: termina com a solução gulosa (custo 4\,520), gap de
-5,89\% e 5,1~GB de memória usada.
+5,89\%.
 
 \subsection{Conclusões}
 
@@ -516,18 +513,17 @@ SCIP   & 500 VMs & 1000 VMs \\
 \begin{itemize}
   \item \textbf{Gurobi $\times$ SCIP:} o Gurobi foi mais rápido em todas as
   instâncias, com e sem (R2), e, mesmo quando o tempo acabou, encontrou as
-  melhores soluções. O
-  SCIP, nas instâncias grandes, não foi além da solução gulosa e usou muito
-  mais memória.
+  melhores soluções. O SCIP, nas instâncias grandes, não foi além da solução
+  gulosa sem reforços.
   \item \textbf{Ajustes no modelo:} reduzir a lista de servidores candidatos
   ($S_k$) foi essencial: sem isso, até 100 VMs levam minutos. Entre as regras
   extras, (R2) foi a que mais fez diferença: com ela, o maior problema
   resolvido passou de 500 para 2000 VMs no Gurobi e de 500 para 1000 VMs no
   SCIP. (R1) só atrapalhou.
-  \item \textbf{Limites da abordagem exata:} o tempo e a memória crescem
-  rapidamente com o número de VMs. Com o Gurobi e (R2), o tempo passa de 2,6~s
-  (500 VMs) para 16,6~s (1000) e 153~s (2000); o SCIP chega a usar 5~GB de
-  memória com 2000 VMs.
+  \item \textbf{Limites da abordagem exata:} o tempo cresce rapidamente com o
+  número de VMs. Com o Gurobi e (R2), o tempo passa de 2,6~s
+  (500 VMs) para 16,6~s (1000) e 153~s (2000); o SCIP não prova o ótimo da
+  instância de 2000 VMs.
 \end{itemize}
 
 Em resumo, a abordagem exata funciona bem até algumas centenas de VMs com
@@ -541,13 +537,12 @@ avaliado diretamente, comparando o seu custo com o ótimo.
 \section{Método de Solução Alternativo}
 
 Como observado na seção~4, a abordagem exata apresenta limitações severas de
-escalabilidade: o tempo de execução cresce rapidamente com o número de VMs e o
-consumo de memória torna-se proibitivo em \textit{solvers} livres como o SCIP
-(que ultrapassou 4~GB de RAM na instância de 2000 VMs). Em um \textit{data
+escalabilidade: o tempo de execução cresce rapidamente com o número de VMs.
+Em um \textit{data
 center} real, cujo volume pode atingir a ordem de milhões de máquinas
 virtuais (como no conjunto completo da Azure \cite{cortez2017}), é
 indispensável contar com um método capaz de produzir alocações de alta qualidade
-em poucos segundos e com baixo uso de memória.
+em poucos segundos.
 
 Para esse cenário de \textit{Vector Bin Packing} bidimensional com servidores
 heterogêneos, adotou-se a meta-heurística \textbf{\textit{Simulated Annealing}
@@ -563,11 +558,10 @@ populacionais (como Algoritmos Genéticos) ou de buscas locais puramente gulosas
 apoia-se em três características estruturais do problema:
 
 \begin{itemize}
-  \item \textbf{Baixo custo computacional e de memória:} por ser um método
-  baseado em trajetória (solução única), o SA mantém em memória apenas o estado
-  atual e a melhor solução encontrada, escalando linearmente com o número de
-  VMs $n$. Isso elimina o gargalo de memória observado na árvore de
-  \textit{branch-and-bound} dos \textit{solvers} exatos.
+  \item \textbf{Uso de espaço linear:} a implementação armazena as demandas e
+  as soluções atual e melhor, além de estruturas temporárias para a recriação.
+  Essas estruturas crescem linearmente com o número de VMs $n$, sem manter a
+  árvore de busca de um \textit{branch-and-bound}.
   \item \textbf{Escape de ótimos locais em ambientes heterogêneos:} no
   \textit{Variable Sized Bin Packing Problem} \cite{friesen1986,haouari2009},
   melhorar uma alocação frequentemente exige mudanças estruturais conjuntas ---
@@ -735,10 +729,12 @@ O algoritmo foi avaliado nas mesmas cinco instâncias da seção~4 (50, 100, 500
 1000 e 2000 VMs). Cada instância foi executada com cinco sementes aleatórias
 (0 a 4), usando um núcleo do processador. Todas as 25 soluções foram aprovadas
 pelo validador independente (\texttt{validador.py}). O SA foi implementado em
-Python puro, sem nenhum \textit{solver}. Diferentemente dos \textit{solvers},
-ele rodou em outra máquina: um notebook com processador AMD Ryzen~7 5700U,
-cerca de 10~GB de memória e Debian~13. Por isso, a comparação de tempos com a
-seção~4 é apenas indicativa.
+Python puro, sem nenhum \textit{solver}.
+
+Os tempos apresentados abaixo são os registrados em execuções independentes,
+não em um benchmark controlado; portanto, a comparação de velocidade é
+indicativa, enquanto os custos e gaps comparam diretamente a qualidade das
+soluções.
 
 Como o custo ótimo $z^*$ é conhecido para todas as instâncias (seção~4.4), a
 qualidade da solução do SA ($z_{\mathrm{SA}}$) é medida diretamente pelo desvio
@@ -798,8 +794,8 @@ conhecido. Os ajustes feitos dessa forma foram os seguintes.
   pesos nas instâncias de 500 e 2000 VMs, com 4 sementes cada.
   \item Três temperaturas iniciais foram testadas nessas mesmas instâncias, sem
   diferença clara entre elas.
-  \item O orçamento de 200\,000 iterações foi mantido porque atingia o ótimo
-  nessas instâncias.
+  \item O orçamento de 200\,000 iterações foi mantido porque encontrou o ótimo
+  em 23 das 25 execuções reportadas nessas instâncias.
   \item As sementes usadas nesses testes (0 a 3) estão entre as cinco
   reportadas na tabela.
 \end{itemize}
@@ -813,21 +809,19 @@ justa exigiria rodar o SA, sem nenhuma alteração, em instâncias não usadas n
 ajuste, como outros tamanhos ou outros trechos do conjunto de dados da Azure,
 e compará-lo ao ótimo obtido pelo Gurobi com (R2).
 
-\paragraph{Tempo e memória.} O tempo do SA é definido pelo número de
+\paragraph{Tempo de execução.} O tempo do SA é definido pelo número de
 iterações, e não pela instância. Ele cresce devagar com $n$: de 4,4~s com 100
 VMs para 10,3~s com 2000 VMs. A melhor solução aparece, em média, antes de
 75\% do tempo total. Nas instâncias pequenas, o Gurobi com (R2) é mais rápido
 e ainda prova a otimalidade: 0,38~s contra 4,4~s com 100 VMs, e 2,6~s contra
 6,7~s com 500 VMs. A vantagem do SA aparece nas instâncias grandes. Com 2000
 VMs, ele leva cerca de 10~s, contra 153~s do Gurobi com (R2), ou seja, cerca de
-15 vezes menos. O SCIP não resolve essa instância nem com (R2) e chega a usar
-5,1~GB de memória. Já o SA guarda apenas a solução atual e a melhor, e o
-processo Python inteiro (leitura da instância, FFD e SA) usou no pico cerca de
-50~MB com 2000 VMs.
+15 vezes menos no tempo registrado. O SCIP não resolve essa instância nem com
+(R2).
 
 Em resumo, nas instâncias em que foi ajustado, o SA entregou soluções ótimas ou
-a um degrau do ótimo em segundos, com memória desprezível e sem depender de
-licença comercial. Resta verificar se esse desempenho se mantém em instâncias
+a um degrau do ótimo em segundos e sem depender de licença comercial. Resta
+verificar se esse desempenho se mantém em instâncias
 novas. Além disso, o SA não oferece garantia de qualidade: só se sabe que a solução é ótima porque os
 \textit{solvers} a provaram na seção~4. Em instâncias maiores, em que nenhum
 \textit{solver} prova o ótimo, a única referência disponível passa a ser o gap
@@ -858,8 +852,8 @@ conclusões são as seguintes.
   \item \textbf{O \textit{solver} comercial foi muito superior ao livre.} O
   Gurobi foi mais rápido em todas as instâncias e provou o ótimo de todas elas
   com (R2), a maior em 153~s. O SCIP não melhorou a solução gulosa nas
-  instâncias de 1000 e 2000 VMs sem reforços e, na maior delas, usou mais de
-  5~GB de memória sem provar o ótimo.
+  instâncias de 1000 e 2000 VMs sem reforços e não provou o ótimo na maior
+  instância, mesmo com (R2).
   \item \textbf{A heurística gulosa já é boa, mas deixa custo na mesa.} O FFD
   adaptado ficou entre 0\% e 5,7\% acima do ótimo, em frações de segundo. Os
   métodos de otimização recuperaram essa diferença: de 2,7\% a 5,4\% do custo
@@ -867,7 +861,7 @@ conclusões são as seguintes.
   \item \textbf{O \textit{Simulated Annealing} chegou ao ótimo ou perto dele em
   segundos.} Nas instâncias testadas, ele encontrou o ótimo em 23 das 25
   execuções e ficou um degrau de custo acima nas outras duas. Com 2000 VMs, levou
-  cerca de 10~s e 50~MB de memória, contra 153~s do Gurobi com (R2). Como o
+  cerca de 10~s, contra 153~s registrados pelo Gurobi com (R2). Como o
   método foi calibrado nas mesmas instâncias, esse desempenho ainda precisa ser
   confirmado em instâncias novas (seção~5.4).
   \item \textbf{Os dois tipos de método se complementam.} Os \textit{solvers}
@@ -949,20 +943,11 @@ cada plano.
   Foi preciso sintetizá-los a partir de especificações públicas
   (seção~2.1), e essa escolha determina quais tipos de servidor aparecem nas
   soluções.
-  \item \textbf{Comparações justas dão trabalho.} Foi preciso dar aos dois
-  \textit{solvers} o mesmo modelo, a mesma solução inicial, o mesmo limite de
-  tempo e um único núcleo. Também foi preciso calcular o gap da mesma forma
-  para os dois e conferir todas as soluções com um validador que não reutiliza o
-  código dos métodos avaliados. Mesmo assim, o SA acabou rodando em uma máquina
-  diferente da usada pelos \textit{solvers}, o que limita a comparação de
-  tempos. Registrar a máquina em cada linha de resultado foi o que permitiu
-  identificar isso.
   \item \textbf{Limitações práticas dos \textit{solvers}.} A licença que
   acompanha o \texttt{gurobipy} só resolve as instâncias de 50 VMs, e a licença
   acadêmica precisa ser gerada pela rede da universidade (ou baixada como
-  licença WLS). Em um notebook com
-  8~GB de memória, o SCIP chegou a usar o disco como memória na instância de
-  2000 VMs, o que também o prejudicou.
+  licença WLS). O SCIP não provou o ótimo da instância de 2000 VMs, mesmo com
+  (R2).
   \item \textbf{Meta-heurísticas exigem diagnóstico, não só ajuste de
   parâmetros.} A primeira versão do SA ficava presa porque nenhum de seus
   movimentos trocava a combinação de tipos de servidor. Mudar temperaturas não
@@ -971,10 +956,6 @@ cada plano.
   cheia. O desempenho também dependeu de um detalhe dos dados: as VMs da Azure
   têm poucos tamanhos distintos, e agrupá-las por tamanho tornou o SA cerca de
   11 vezes mais rápido.
-  \item \textbf{Separar ajuste de avaliação.} O SA foi calibrado nas mesmas
-  instâncias em que foi avaliado, porque só nelas o ótimo era conhecido. Isso
-  torna os resultados otimistas (seção~5.4) e mostra que, desde o início,
-  deveria ter sido reservado um conjunto de instâncias só para a avaliação.
 \end{itemize}
 
 \vspace{1cm}

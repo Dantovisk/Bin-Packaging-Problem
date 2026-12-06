@@ -23,9 +23,8 @@ make validador JSONS=resultados/solucoes/sa
 uv run bpp-sa data/instancias/instancia_500_vms.csv --sementes 0 1 2 --iteracoes 400000
 ```
 
-`make sa` não faz parte de `make experimentos` (nem do `slurm-experimentos`): as 25
-execuções levam cerca de 3 min numa máquina comum. No cluster, use
-`make slurm SLURM_ALVO=sa`.
+`make sa` não faz parte de `make experimentos`: as 25 execuções levam cerca de
+3 min numa máquina comum.
 
 ## Algoritmo
 
@@ -81,7 +80,7 @@ exatamente um servidor.
 | `ε` | `g / (2·m_max + 1)` | g = MDC dos custos (20). `m_max = ⌊UB / p_min⌋` limita o nº de servidores, pois o custo nunca passa do UB. Assim o termo de ocupação total (< 2·m_max·ε) nunca supera um degrau de custo: reduzir o custo real sempre domina. |
 | `t0` | `g / ln 20` ≈ 6,7 | Aumento de custo de um degrau (20) aceito com p = 5% no início. |
 | `t_min` | `ε / 1000` | No fim, só melhoras no termo de ocupação são aceitas. |
-| `iteracoes` | 200 000 | Atinge o ótimo nas instâncias do relatório; ~10 s com 2000 VMs. Escolhido nessas instâncias ([Limitação](#limitação-ajuste-nas-instâncias-de-teste)). |
+| `iteracoes` | 200 000 | Nas execuções reportadas, encontrou o ótimo em 23 das 25 sementes; ~10 s com 2000 VMs. Escolhido nessas instâncias ([Limitação](#limitação-ajuste-nas-instâncias-de-teste)). |
 | `tempo_limite` | 60 s | Proteção; não é atingido com os padrões. |
 | `probs` | 0,35 / 0,30 / 0,10 / 0,25 | Calibrados nas instâncias do relatório ([Limitação](#limitação-ajuste-nas-instâncias-de-teste)). |
 
@@ -152,13 +151,14 @@ no validador. Leia junto com a [Limitação](#limitação-ajuste-nas-instâncias
 - O SA não prova otimalidade, exceto quando o custo bate o LB3 (50 VMs). Por isso o
   tempo total é o orçamento de iterações, e o tempo até a melhor solução só é conhecido
   depois.
-- Com 2000 VMs, o SA leva ~10 s contra 153 s do Gurobi+R2. O SCIP não resolve essa
-  instância nem com R2 e usa 5,1 GB. O processo Python inteiro do SA (leitura, FFD e
-  SA) fica em ~50 MB de pico.
+- Com 2000 VMs, o SA leva ~10 s e o Gurobi+R2, cerca de 153 s nas execuções
+  registradas. O SCIP não resolve essa instância nem com R2.
 - Com 100 e 500 VMs, o Gurobi+R2 é mais rápido que o SA e ainda prova o ótimo.
-- Estes tempos são de outra máquina, não do notebook da seção 4 (ver a coluna
-  `maquina`). Para comparar tempos no relatório, rode `make sa` na mesma máquina dos
-  solvers.
+- Os tempos são os registrados em execuções independentes, não em um benchmark
+  controlado; trate a comparação de velocidade como indicativa.
+
+O consumo de memória não é registrado nos CSVs do projeto e, portanto, não é
+comparado quantitativamente aqui.
 
 ## Limitação: ajuste nas instâncias de teste
 
@@ -170,7 +170,7 @@ porque eram as únicas com ótimo conhecido. Não houve conjunto separado de aju
 | Redesenho do *Ruin-and-Recreate* | Análise da solução em que o SA travava com 500 VMs | O diagnóstico, sim. O mecanismo (recriar pela combinação de tipos mais barata que cobre a carga, ruína parcial) vale para qualquer conjunto de tipos de servidor. |
 | `probs` | Dois conjuntos de pesos comparados em 500 e 2000 VMs, sementes 0–3 | Sim |
 | `t0` | Três valores testados em 500 e 2000 VMs, sem diferença clara; ficou a regra `g / ln 20` | Pouco |
-| `iteracoes` | Mantido porque atingia o ótimo nessas instâncias | Sim |
+| `iteracoes` | Mantido porque encontrou o ótimo em 23 das 25 execuções reportadas | Sim |
 | `ε`, `t_min` | Regras derivadas do degrau de custo | Não |
 
 Consequências:
