@@ -242,19 +242,12 @@ modelo, construído a partir dos mesmos arquivos de entrada.
 100, 500, 1000 e 2000 VMs do conjunto de dados da Azure, geradas pelo
 particionador.
 
-\paragraph{Máquinas.} Os experimentos das seções~4.2 a~4.4 (os dois
-\textit{solvers}, com e sem reforços) rodaram todos na mesma máquina: um
-notebook com processador Intel Core i5-1335U, 8~GB de memória e Ubuntu~24.04.
-Para que os tempos do método alternativo (seção~5) pudessem ser comparados aos
-dos \textit{solvers} na mesma máquina, o SA e os dois \textit{solvers} com (R2)
-foram executados de novo, nas cinco instâncias, em uma segunda máquina: um
-notebook com processador Intel Core i5-1035G1 (4 núcleos, 8 \textit{threads}),
-11~GB de memória e Arch Linux, com as mesmas versões do Gurobi, do SCIP e do
-PySCIPOpt. Todos os tempos da tabela da seção~5.4 vêm dessa segunda máquina,
-que é mais lenta: nas instâncias de 100 a 2000 VMs, o Gurobi com (R2) levou de
-2,9 a 3,5 vezes mais tempo do que na
-primeira. Por isso, tempos de tabelas diferentes não devem ser comparados
-entre si.
+\paragraph{Máquina.} Todos os experimentos deste relatório, tanto os dos
+\textit{solvers} (seção~4) quanto os do método alternativo (seção~5), rodaram
+na mesma máquina: um servidor com processador AMD Ryzen~5 3500X (6 núcleos
+físicos, sem \textit{hyper-threading}), 30~GB de memória e Ubuntu~26.04, com
+Python~3.12. Para aproveitar os 6 núcleos, até seis execuções independentes
+rodaram ao mesmo tempo, cada uma limitada a um único núcleo.
 
 \paragraph{Condições iguais para os dois.} Os dois solvers usaram o mesmo
 limite de 600~s (10~minutos) por execução e um único núcleo do processador:
@@ -267,11 +260,11 @@ pode encerrar a busca sem provar otimalidade exata. Nas tabelas, uma solução s
 conferidas: cada VM está em exatamente um servidor, e nenhum servidor recebe
 mais CPU ou memória do que comporta. As soluções da tabela de resultados da
 seção~\ref{sec:resultados-solvers} foram aprovadas pelo validador independente
-da seção~\ref{sec:limitantes}. O limite de 600~s é o parâmetro configurado no
-solver, não um teto rígido para o tempo reportado: na execução SCIP de 2000
-VMs, a biblioteca reportou 761,13~s. O campo de tempo usa os valores reportados
-pelas bibliotecas dos solvers; o consumo de memória não foi registrado
-sistematicamente nos resultados e não é comparado neste relatório.
+da seção~\ref{sec:limitantes}. Os tempos são de relógio (tempo decorrido), medidos pelos próprios
+\textit{solvers}. O limite de 600~s não é um teto rígido: o \textit{solver}
+só o verifica entre uma etapa e outra, e na execução do SCIP sem reforços com
+2000 VMs a etapa inicial sozinha levou 1\,189,78~s. O consumo de memória não foi
+registrado sistematicamente e não é comparado neste relatório.
 
 \paragraph{O que medimos.} Enquanto trabalha, o solver acompanha dois números:
 \begin{itemize}
@@ -324,8 +317,8 @@ Essa redução nunca elimina a melhor solução, e o ganho é grande:
 \multicolumn{2}{c}{Tempo Gurobi (s)} \\
 $n$ & $S_k = n$ & reduzido & $S_k = n$ & reduzido & $S_k = n$ & reduzido \\
 \hline
-50   & 7\,650            & 561        & 1,22  & 0,28 & 1,54  & 0,02 \\
-100  & 30\,300           & 2\,222     & 185,2 & 1,11 & 119,1 & 0,34 \\
+50   & 7\,650            & 561        & 1,45  & 0,29 & 1,67  & 0,03 \\
+100  & 30\,300           & 2\,222     & 239,2 & 1,36 & 141,4 & 0,39 \\
 500  & 751\,500          & 28\,056    & ---   & ---  & ---   & ---  \\
 1000 & $\approx$ 3~mi    & 74\,074    & ---   & ---  & ---   & ---  \\
 2000 & $\approx$ 12~mi   & 228\,114   & ---   & ---  & ---   & ---  \\
@@ -356,24 +349,24 @@ A tabela abaixo mostra os resultados do modelo da seção~3, sem nenhum ajuste
 extra. As três últimas colunas indicam quantos servidores de cada tipo a
 solução usa (tipo 1: Uso geral; tipo 2: Memória; tipo 3: Computação).
 
-% Gerar com (da raiz do repositório): make tabela
-%   (= uv run bpp-tabela resultados/solvers.csv --latex --reforcos nenhum)
+% Dados: resultados/server/solvers_gurobi.csv e solvers_scip.csv
+%   (uv run bpp-tabela <csv> --latex --reforcos nenhum)
 \begin{center}\small
 \begin{tabular}{r l l r r r r c}
 \hline
  &  & Ótimo &  & Limite &  &  & Servidores \\
 $n$ & Solver & provado? & Custo & inferior & Gap & Tempo (s) & T1/T2/T3 \\
 \hline
-50 & Gurobi & Sim & 480 & 480,0 & 0,00\% & 0,02 & 2/2/0 \\
-50 & SCIP & Sim & 480 & 480,0 & 0,00\% & 0,28 & 2/2/0 \\
-100 & Gurobi & Sim & 900 & 900,0 & 0,00\% & 0,34 & 2/5/0 \\
-100 & SCIP & Sim & 900 & 900,0 & 0,00\% & 1,11 & 2/5/0 \\
-500 & Gurobi & Sim & 2120 & 2120,0 & 0,00\% & 17,51 & 0/10/6 \\
-500 & SCIP & Sim & 2120 & 2120,0 & 0,00\% & 211,81 & 0/10/6 \\
-1000 & Gurobi & Não & 2900 & 2880,0 & 0,69\% & 600,00 & 2/9/12 \\
+50 & Gurobi & Sim & 480 & 480,0 & 0,00\% & 0,03 & 2/2/0 \\
+50 & SCIP & Sim & 480 & 480,0 & 0,00\% & 0,29 & 2/2/0 \\
+100 & Gurobi & Sim & 900 & 900,0 & 0,00\% & 0,39 & 2/5/0 \\
+100 & SCIP & Sim & 900 & 900,0 & 0,00\% & 1,36 & 2/5/0 \\
+500 & Gurobi & Sim & 2120 & 2120,0 & 0,00\% & 21,30 & 0/10/6 \\
+500 & SCIP & Sim & 2120 & 2120,0 & 0,00\% & 296,47 & 0/10/6 \\
+1000 & Gurobi & Não & 2900 & 2880,0 & 0,69\% & 600,37 & 2/9/12 \\
 1000 & SCIP & Não & 2980 & 2851,0 & 4,33\% & 600,01 & 0/11/12 \\
-2000 & Gurobi & Não & 4340 & 4260,0 & 1,84\% & 601,85 & 1/8/26 \\
-2000 & SCIP & Não & 4520 & – & – & 761,13 & 1/11/24 \\
+2000 & Gurobi & Não & 4340 & 4260,0 & 1,84\% & 601,25 & 1/8/26 \\
+2000 & SCIP & Não & 4520 & – & – & 1\,189,78 & 1/11/24 \\
 \hline
 \multicolumn{8}{l}{\footnotesize --: o solver não chegou a calcular um limite inferior.} \\
 \end{tabular}
@@ -382,8 +375,8 @@ $n$ & Solver & provado? & Custo & inferior & Gap & Tempo (s) & T1/T2/T3 \\
 \paragraph{Até 500 VMs, os dois solvers resolvem o problema.} Nas instâncias de
 50, 100 e 500 VMs, os dois encontram a melhor alocação, provam que ela é
 ótima e chegam ao mesmo custo. O Gurobi é sempre mais rápido, mas a diferença
-só pesa na instância de 500 VMs: 17,5~s contra 211,8~s (o SCIP leva cerca de
-12 vezes mais). Os solvers também melhoram bastante a solução gulosa: de 940 para 900
+só pesa na instância de 500 VMs: 21,3~s contra 296,5~s (o SCIP leva cerca de
+14 vezes mais). Os solvers também melhoram bastante a solução gulosa: de 940 para 900
 (4,3\% mais barata) com 100 VMs e de 2\,240 para 2\,120 (5,4\%) com 500 VMs.
 Com 50 VMs, a solução gulosa já era a melhor possível.
 
@@ -397,7 +390,7 @@ comportam de forma bem diferente:
   eram, de fato, as melhores possíveis: faltou apenas tempo para provar.
   \item O \textbf{SCIP} não melhora a solução gulosa em nenhuma das duas. Com
   2000 VMs, ele não consegue nem terminar a etapa inicial, em que calcula o
-  primeiro limite inferior, e a biblioteca reporta 761~s de execução.
+  primeiro limite inferior, e só para depois de 1\,190~s.
 \end{itemize}
 
 \paragraph{Referência para o método da seção~5.} A tabela abaixo reúne, para
@@ -464,10 +457,10 @@ A tabela abaixo mostra o tempo (s) até provar o ótimo nas instâncias de 100 e
 \hline
 $n$ & Solver & Sem reforços & R1 & R2 & R1+R2 \\
 \hline
-100  & Gurobi & 0,34   & 1,33         & 0,38  & 1,40   \\
-100  & SCIP   & 1,11   & 12,55        & 0,79  & 1,66   \\
-500  & Gurobi & 17,60  & 40,44        & 2,59  & 31,47  \\
-500  & SCIP   & 222,59 & $>600^{*}$   & 71,14 & 345,69 \\
+100  & Gurobi & 0,39   & 1,52         & 0,42  & 1,76   \\
+100  & SCIP   & 1,36   & 15,01        & 0,95  & 2,00   \\
+500  & Gurobi & 21,30  & 45,35        & 2,83  & 33,32  \\
+500  & SCIP   & 296,47 & $>600^{*}$   & 82,10 & 380,62 \\
 \hline
 \multicolumn{6}{l}{\footnotesize $^{*}$ O tempo acabou com custo 2\,200 e gap
 de 4,97\%.} \\
@@ -482,14 +475,14 @@ servidores; com ela, cada $x_{ijk}$ fica limitado por $y_{jk}$, o que dificulta
 essas soluções fracionárias. O preço é o tamanho do modelo: na instância de
 500 VMs, (R1) acrescenta 28\,000 restrições a um modelo que tinha 612, e cada
 subproblema fica muito mais caro de resolver. Nos nossos testes, o ganho na
-relaxação não compensou esse custo: o Gurobi ficou 2,3 vezes mais lento, e o
+relaxação não compensou esse custo: o Gurobi ficou 2,1 vezes mais lento, e o
 SCIP não terminou em 10~minutos. Não medimos separadamente o limite inferior
 obtido na raiz com e sem (R1), de modo que não sabemos quanto a relaxação de
 fato melhorou nessas instâncias.
 
 \paragraph{(R2) ajuda, principalmente nas instâncias maiores.} Com apenas 53
 restrições a mais na instância de 500 VMs, (R2) reduziu o tempo do Gurobi de
-17,6~s para 2,6~s e o do SCIP de 222,6~s para 71,1~s. O número de
+21,3~s para 2,8~s e o do SCIP de 296,5~s para 82,1~s. O número de
 subproblemas examinados caiu de 47 para 3 no Gurobi e de 2\,266 para 94 no
 SCIP. Na instância de 100 VMs, que já é resolvida em cerca de 1~s, o efeito é
 pequeno. Combinada com (R1), a vantagem de (R2) desaparece, porque o peso de
@@ -505,17 +498,17 @@ original não conseguiu:
  & & \multicolumn{2}{c}{Sem reforços} & \multicolumn{2}{c}{Com (R2)} \\
 $n$ & Solver & Tempo (s) & Gap & Tempo (s) & Gap \\
 \hline
-1000 & Gurobi & $>600$ & 0,69\% & 16,56  & 0,00\% \\
-1000 & SCIP   & $>600$ & 4,33\% & 264,25 & 0,00\% \\
-2000 & Gurobi & $>600$ & 1,84\% & 152,84 & 0,00\% \\
+1000 & Gurobi & $>600$ & 0,69\% & 18,25  & 0,00\% \\
+1000 & SCIP   & $>600$ & 4,33\% & 317,24 & 0,00\% \\
+2000 & Gurobi & $>600$ & 1,84\% & 154,63 & 0,00\% \\
 2000 & SCIP   & $>600$ & ---    & $>600$ & 5,89\% \\
 \hline
 \end{tabular}
 \end{center}
 
 Com (R2), os dois solvers provam a melhor solução da instância de 1000 VMs
-(custo 2\,900), e o Gurobi também a da de 2000 VMs (custo 4\,340), em 153~s.
-No Gurobi, o número de subproblemas examinados cai de 1\,068 para 17 com 1000
+(custo 2\,900), e o Gurobi também a da de 2000 VMs (custo 4\,340), em 155~s.
+No Gurobi, o número de subproblemas examinados cai de 951 para 17 com 1000
 VMs e de 2\,557 para 29 com 2000 VMs. Os custos provados são os mesmos que o
 Gurobi já tinha encontrado sem (R2). Já o SCIP, mesmo com (R2), não resolve a
 instância de 2000 VMs: termina com a solução gulosa (custo 4\,520), gap de
@@ -548,8 +541,8 @@ SCIP   & 500 VMs & 1000 VMs \\
   resolvido passou de 500 para 2000 VMs no Gurobi e de 500 para 1000 VMs no
   SCIP. (R1) só atrapalhou.
   \item \textbf{Limites da abordagem exata:} o tempo cresce rapidamente com o
-  número de VMs. Com o Gurobi e (R2), o tempo passa de 2,6~s
-  (500 VMs) para 16,6~s (1000) e 153~s (2000); o SCIP não prova o ótimo da
+  número de VMs. Com o Gurobi e (R2), o tempo passa de 2,8~s
+  (500 VMs) para 18,3~s (1000) e 155~s (2000); o SCIP não prova o ótimo da
   instância de 2000 VMs.
 \end{itemize}
 
@@ -761,24 +754,18 @@ custo real $\sum p_{k(j)}$.
 
 O algoritmo foi avaliado nas mesmas cinco instâncias da seção~4 (50, 100, 500,
 1000 e 2000 VMs). Cada instância foi executada com cinco sementes aleatórias
-(0 a 4), usando um núcleo do processador. Todas as 25 soluções foram aprovadas
+(0 a 4), usando um núcleo do processador, na mesma máquina dos
+\textit{solvers} (seção~4.1). Todas as 25 soluções foram aprovadas
 pelo validador independente (\texttt{validador.py}). O SA foi implementado em
 Python puro, sem nenhum \textit{solver}.
-
-Para que os tempos fossem comparáveis, o SA e os dois \textit{solvers} com
-(R2) foram executados na mesma máquina (a segunda máquina da seção~4.1), um
-após o outro, sem outros experimentos rodando ao mesmo tempo. Como o SA para
-por número de iterações, e não por tempo, os custos obtidos com cada semente
-foram os mesmos de uma execução anterior em outra máquina; só os tempos
-mudaram.
 
 Como o custo ótimo $z^*$ é conhecido para todas as instâncias (seção~4.4), a
 qualidade da solução do SA ($z_{\mathrm{SA}}$) é medida pelo \textbf{desvio em
 relação ao ótimo}, $(z_{\mathrm{SA}} - z^*)/z^*$, e comparada tanto ao custo
 guloso ($\mathrm{UB}$) quanto ao limitante inferior $\mathrm{LB}$.
 
-% Gerar com (da raiz do repositório), usando resultados/maquina_i5-1035G1/:
-%   uv run bpp-tabela <pasta>/sa.csv --sa --ref <pasta>/reforcos.csv --latex [--tempo-solver scip]
+% Dados: resultados/server/sa.csv e reforcos_r2.csv
+%   (uv run bpp-tabela resultados/server/sa.csv --sa --ref resultados/server/reforcos_r2.csv --latex [--tempo-solver scip])
 \begin{center}\footnotesize
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{r r r r r r r c r r r r}
@@ -787,16 +774,14 @@ guloso ($\mathrm{UB}$) quanto ao limitante inferior $\mathrm{LB}$.
 $n$ & (UB) & $\mathrm{LB}$ & $z^*$ & melhor & média & (média) & $z^*$ &
 melhor (s) & total (s) & (s) & (s) \\
 \hline
-50   & 480    & 480    & 480    & 480    & 480,0    & 0,00\% & 5/5 & 0,00  & 0,00  & 0,03   & 0,55 \\
-100  & 940    & 820    & 900    & 900    & 900,0    & 0,00\% & 5/5 & 0,00  & 16,04 & 1,33   & 3,72 \\
-500  & 2\,240 & 2\,040 & 2\,120 & 2\,120 & 2\,128,0 & 0,38\% & 4/5 & 2,52  & 23,75 & 7,78   & 197,16 \\
-1000 & 2\,980 & 2\,780 & 2\,900 & 2\,900 & 2\,900,0 & 0,00\% & 5/5 & 15,13 & 28,88 & 56,63  & $>600^{*}$ \\
-2000 & 4\,520 & 4\,200 & 4\,340 & 4\,340 & 4\,348,0 & 0,18\% & 4/5 & 25,08 & 35,25 & 436,76 & $>600^{*}$ \\
+50   & 480    & 480    & 480    & 480    & 480,0    & 0,00\% & 5/5 & 0,00 & 0,00  & 0,01   & 0,20 \\
+100  & 940    & 820    & 900    & 900    & 900,0    & 0,00\% & 5/5 & 0,00 & 4,91  & 0,42   & 0,95 \\
+500  & 2\,240 & 2\,040 & 2\,120 & 2\,120 & 2\,128,0 & 0,38\% & 4/5 & 0,79 & 7,49  & 2,83   & 82,10 \\
+1000 & 2\,980 & 2\,780 & 2\,900 & 2\,900 & 2\,900,0 & 0,00\% & 5/5 & 4,84 & 9,21  & 18,25  & 317,24 \\
+2000 & 4\,520 & 4\,200 & 4\,340 & 4\,340 & 4\,348,0 & 0,18\% & 4/5 & 8,12 & 11,41 & 154,63 & $>600^{*}$ \\
 \hline
-\multicolumn{12}{l}{\footnotesize Média das 5 sementes, exceto ``SA melhor''. Todos os tempos na mesma
-máquina (seção~4.1).} \\
-\multicolumn{12}{l}{\footnotesize $^{*}$O tempo acabou sem provar o ótimo: custo 2\,980 (gap 4,33\%) com
-1000 VMs e 4\,520 (gap 5,89\%) com 2000 VMs.} \\
+\multicolumn{12}{l}{\footnotesize Média das 5 sementes, exceto ``SA melhor''.} \\
+\multicolumn{12}{l}{\footnotesize $^{*}$O tempo acabou sem provar o ótimo: custo 4\,520, gap 5,89\%.} \\
 \end{tabular}
 \end{center}
 
@@ -849,20 +834,17 @@ ajuste, como outros tamanhos ou outros trechos do conjunto de dados da Azure,
 e compará-lo ao ótimo obtido pelo Gurobi com (R2).
 
 \paragraph{Tempo de execução.} O tempo do SA é definido pelo número de
-iterações, e não pela instância. Ele cresce devagar com $n$: de 16,0~s com 100
-VMs para 35,3~s com 2000 VMs, nessa máquina. A melhor solução aparece, em
-média, antes de 75\% do tempo total. Nas instâncias pequenas, o Gurobi com
-(R2) é mais rápido e ainda prova a otimalidade: 1,3~s contra 16,0~s com 100
-VMs, e 7,8~s contra 23,8~s com 500 VMs. Com 1000 VMs, o SA leva 28,9~s, contra
-56,6~s do Gurobi com (R2), e com 2000 VMs, 35,3~s, contra 436,8~s, ou seja,
-cerca de 12 vezes menos. Nessa máquina, o SCIP com (R2) provou o ótimo só até
-500 VMs (em 197,2~s); com 1000 e 2000 VMs, terminou os 600~s sem melhorar a
-solução gulosa. Na primeira máquina, que é mais rápida, ele tinha provado o
-ótimo da instância de 1000 VMs em 264~s (seção~4.4), o que mostra que o
-limite de 600~s fica perto do tempo que o SCIP precisa nessa instância.
+iterações, e não pela instância. Ele cresce devagar com $n$: de 4,9~s com 100
+VMs para 11,4~s com 2000 VMs. A melhor solução aparece, em média, antes de
+75\% do tempo total. Nas instâncias pequenas, o Gurobi com (R2) é mais rápido
+e ainda prova a otimalidade: 0,42~s contra 4,9~s com 100 VMs, e 2,8~s contra
+7,5~s com 500 VMs. A vantagem do SA aparece nas instâncias grandes: com 1000
+VMs, ele leva 9,2~s, contra 18,3~s do Gurobi com (R2), e com 2000 VMs, 11,4~s,
+contra 154,6~s, ou seja, cerca de 14 vezes menos. O SCIP com (R2) prova o ótimo
+até 1000 VMs (em 317,2~s), mas não resolve a instância de 2000 VMs em 600~s.
 
 Em resumo, nas instâncias em que foi ajustado, o SA entregou soluções ótimas ou
-a um degrau do ótimo em menos de 40~s e sem depender de licença comercial. Resta
+a um degrau do ótimo em menos de 12~s e sem depender de licença comercial. Resta
 verificar se esse desempenho se mantém em instâncias
 novas. Além disso, o SA não oferece garantia de qualidade: só se sabe que a solução é ótima porque os
 \textit{solvers} a provaram na seção~4. Em instâncias maiores, em que nenhum
@@ -887,15 +869,15 @@ conclusões são as seguintes.
   \item \textbf{A formulação importa tanto quanto o \textit{solver}.} Limitar o
   número de servidores candidatos a $S_k = \lfloor \mathrm{UB}/p_k \rfloor$
   reduziu o modelo de 100 VMs de 30\,300 para 2\,222 variáveis, e o tempo até o
-  ótimo caiu de minutos para cerca de 1~s. A quebra de simetria (R2), que acrescenta de 53 a 111
+  ótimo caiu de minutos para cerca de 1~s. A quebra de simetria (R2), que acrescenta de 8 a 111
   restrições, fez o maior problema resolvido passar
   de 500 para 2000 VMs no Gurobi e de 500 para 1000 VMs no SCIP. Por outro lado,
   a desigualdade (R1), embora válida, só tornou os dois \textit{solvers} mais
   lentos.
   \item \textbf{Nesta formulação, o \textit{solver} comercial foi muito
-  superior ao livre.} Nas mesmas condições (mesma máquina, um núcleo, 600~s), o
+  superior ao livre.} Nas mesmas condições (um núcleo, 600~s), o
   Gurobi foi mais rápido em todas as instâncias e provou o ótimo de todas elas
-  com (R2), a maior em 153~s. O SCIP não melhorou a solução gulosa nas
+  com (R2), a maior em 155~s. O SCIP não melhorou a solução gulosa nas
   instâncias de 1000 e 2000 VMs sem reforços e não provou o ótimo na maior
   instância, mesmo com (R2). Essa diferença foi medida com uma única formulação
   e uma execução por configuração; com uma formulação mais forte, como a
@@ -906,9 +888,9 @@ conclusões são as seguintes.
   métodos de otimização recuperaram essa diferença: de 2,7\% a 5,4\% do custo
   da solução gulosa.
   \item \textbf{O \textit{Simulated Annealing} chegou ao ótimo ou perto dele em
-  menos de 40~s.} Nas instâncias testadas, ele encontrou o ótimo em 23 das 25
+  menos de 12~s.} Nas instâncias testadas, ele encontrou o ótimo em 23 das 25
   execuções e ficou um degrau de custo acima nas outras duas. Com 2000 VMs, levou
-  35~s, contra 437~s do Gurobi com (R2) na mesma máquina. Como o
+  11~s, contra 155~s do Gurobi com (R2). Como o
   método foi calibrado nas mesmas instâncias, esse desempenho ainda precisa ser
   confirmado em instâncias novas (seção~5.4).
   \item \textbf{Os dois tipos de método se complementam.} Os \textit{solvers}
