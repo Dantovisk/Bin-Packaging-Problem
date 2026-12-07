@@ -63,6 +63,8 @@ a comparabilidade, todas as soluções passam por um validador independente, e a
 qualidade das soluções nas instâncias em que os \textit{solvers} não provam
 otimalidade é medida em relação a um limitante inferior de custo.
 
+A implementação deste problema será discutida nas seções a seguir e está disponível em \href{https://github.com/Dantovisk/Bin-Packaging-Problem}{https://github.com/Dantovisk/Bin-Packaging-Problem}
+
 
 \section{Obtenção do Dataset Real}
 Para aproximar o problema de otimização de um cenário real da indústria, as demandas das instâncias a serem alocadas foram extraídas do \textit{Azure Public Dataset}, um repositório de traces autênticos de máquinas virtuais operadas nos datacenters da Microsoft \cite{cortez2017,azuredata2026}.
@@ -247,7 +249,9 @@ descrito na seção~2.
 na mesma máquina: um servidor com processador AMD Ryzen~5 3500X (6 núcleos
 físicos, sem \textit{hyper-threading}), 30~GB de memória e Ubuntu~26.04, com
 Python~3.12. Para aproveitar os 6 núcleos, até seis execuções independentes
-rodaram ao mesmo tempo, cada uma limitada a um único núcleo.
+rodaram ao mesmo tempo, cada uma limitada a um único núcleo. Como essas
+execuções simultâneas disputam a memória e o \textit{cache} do processador,
+os tempos podem ser um pouco maiores do que numa máquina ociosa.
 
 \paragraph{Condições iguais para os dois.} Os dois solvers usaram o mesmo
 limite de 600~s (10~minutos) por execução e um único núcleo do processador:
