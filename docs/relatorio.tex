@@ -34,7 +34,7 @@
 
 \section{Introdução}
 
-Com o advento da computação em nuvem como serviço, a forma como empresas consomem recursos computacionais mudou drasticamente. Em detrimento da infraestrutura proprietária - que precisa de manutenção constante -, as instituições passaram a utilizar máquinas virtuais (VMs), hospedadas em servidores físicos dedicados gerenciados pelos provedores de \textit{cloud}. As VMs permitem ao usuário adequar as especificações de hardware às suas necessidades, o que traz flexibilidade e diminui o custo. Entretanto, por conta dessa personalização, uma nova problemática surgiu para as empresas de infraestrutura em nuvem: como alocar eficientemente essa multiplicidade de processos virtuais em máquinas físicas.
+Com o advento da computação em nuvem como serviço, a forma como empresas consomem recursos computacionais mudou drasticamente. Em vez da infraestrutura proprietária - que precisa de manutenção constante -, as instituições passaram a utilizar máquinas virtuais (VMs), hospedadas em servidores físicos dedicados gerenciados pelos provedores de \textit{cloud}. As VMs permitem ao usuário adequar as especificações de hardware às suas necessidades, o que traz flexibilidade e diminui o custo. Entretanto, por conta dessa personalização, uma nova problemática surgiu para as empresas de infraestrutura em nuvem: como alocar eficientemente essa multiplicidade de processos virtuais em máquinas físicas.
 
 Essa decisão, chamada de posicionamento ou consolidação de VMs, tem impacto direto no custo de operação da nuvem. Estima-se que os \textit{data centers} respondam por cerca de 1\% do consumo global de eletricidade \cite{masanet2020}, e um servidor ligado consome uma parcela significativa de sua
 potência de pico mesmo quando ocioso \cite{barroso2007}. Dessa forma, concentrar as VMs no menor conjunto possível de servidores - ou, de forma mais geral, no conjunto de servidores de menor custo - permite desligar ou realocar as máquinas restantes, reduzindo gastos com energia e infraestrutura \cite{beloglazov2012,speitkamp2010}.
@@ -67,7 +67,7 @@ otimalidade é medida em relação a um limitante inferior de custo.
 \section{Obtenção do Dataset Real}
 Para aproximar o problema de otimização de um cenário real da indústria, as demandas das instâncias a serem alocadas foram extraídas do \textit{Azure Public Dataset}, um repositório de traces autênticos de máquinas virtuais operadas nos datacenters da Microsoft \cite{cortez2017,azuredata2026}.
 
-O dataset original possui metadados de milhões de máquinas, incluindo métricas dinâmicas de uso. Contudo, como a natureza do problema clássico de \textit{Bin Packing} estudado é determinística e estática, procedeu-se com uma etapa de pré-processamento estrutural.
+O dataset original possui metadados de milhões de máquinas, incluindo métricas dinâmicas de uso. Contudo, como a natureza do problema clássico de \textit{Bin Packing} estudado é determinística e estática, procedeu-se a uma etapa de pré-processamento estrutural.
 
 A partir do arquivo compactado de declaração de instâncias (\texttt{trace\_data\_\allowbreak vmtable\_\allowbreak vmtable.csv.gz}), foram extraídas fatias controladas de dados: cada instância é formada pelas $n$ primeiras VMs do arquivo, com $n \in \{50, 100, 500, 1000, 2000\}$. Os dados utilizados na modelagem limitaram-se aos requisitos fixos de hardware estipulados no momento de criação da VM pelo usuário:
 \begin{itemize}
@@ -93,7 +93,7 @@ A modelagem proposta admite $m$ tipos de servidores heterogêneos. Neste trabalh
     \item \textbf{Servidor Tipo 3 (Otimizado para Computação):} Destinado a alto processamento. Capacidade ampliada para 128 \textit{cores} e 256 GB de RAM. Custo de operação fixado em 120 unidades monetárias.
 \end{itemize}
 
-Com essa definição, o modelo matemático deixa de ser um empacotamento genérico que apenas minimiza o número de máquinas ativas. O algoritmo passa a realizar escolhas de alocação orientadas a custo. Por exemplo, três servidores Tipo 1 (192 núcleos e 768~GB no total, custo 300) têm exatamente a mesma capacidade somada que um Tipo 2 mais um Tipo 3 (também 192 núcleos e 768~GB, custo 260). A segunda opção é mais barata, mas só é viável se as VMs puderem ser redistribuídas entre um servidor com muita memória e outro com muita CPU sem exceder nenhuma das duas capacidades em cada um, o que depende da combinação de VMs. Essa troca aparece de fato nos resultados da seção~5.3.
+Com essa definição, o modelo matemático deixa de ser um empacotamento genérico que apenas minimiza o número de máquinas ativas. O algoritmo passa a realizar escolhas de alocação orientadas a custo. Por exemplo, três servidores Tipo 1 (192 núcleos e 768~GB no total, custo 300) têm exatamente a mesma capacidade somada que um Tipo 2 mais um Tipo 3 (também 192 núcleos e 768~GB, custo 260). A segunda opção é mais barata, mas só é viável se as VMs puderem ser redistribuídas entre um servidor com muita memória e outro com muita CPU sem exceder nenhuma das duas capacidades em cada um, o que depende da combinação de VMs. Essa troca aparece de fato nos resultados (seções~4.3 e~5.3).
 
 \paragraph{Custos adotados.} Os custos 100, 140 e 120 são uma hipótese deste estudo. Uma análise de sensibilidade com outros custos não foi feita. Os três valores são múltiplos de 20, e dois detalhes da implementação usam esse fato: o arredondamento do limite inferior dos \textit{solvers} (seção~4.2) e a escolha do parâmetro $\epsilon$ do método alternativo (seção~5.3), ambos calculados a partir do máximo divisor comum dos custos. Com outros custos, os tipos escolhidos e os custos ótimos podem mudar.
 
@@ -171,7 +171,7 @@ obriga que os servidores de cada tipo sejam ligados em ordem e elimina essas
 cópias sem excluir nenhuma solução de custo diferente. Ela não faz parte do
 modelo original, cujos resultados aparecem na seção~\ref{sec:resultados-solvers},
 mas é a configuração final adotada: a seção~4.4 mostra que ela foi o ajuste que
-mais acelerou os dois \textit{solvers}, e é com ela que o ótimo de todas as
+mais acelerou os dois \textit{solvers} nas instâncias maiores, e é com ela que o ótimo de todas as
 instâncias foi provado.
 
 \subsection{Limitante Inferior e Validação das Soluções}
@@ -239,8 +239,8 @@ gratuita), e o \textbf{SCIP}~10.0, um programa gratuito e de código aberto
 modelo, construído a partir dos mesmos arquivos de entrada. 
 
 \paragraph{Instâncias.} Usamos cinco instâncias, formadas pelas primeiras 50,
-100, 500, 1000 e 2000 VMs do conjunto de dados da Azure, geradas pelo
-particionador.
+100, 500, 1000 e 2000 VMs do conjunto de dados da Azure, extraídas como
+descrito na seção~2.
 
 \paragraph{Máquina.} Todos os experimentos deste relatório, tanto os dos
 \textit{solvers} (seção~4) quanto os do método alternativo (seção~5), rodaram
@@ -256,11 +256,10 @@ injusta. Além do limite de tempo, ambos
 usaram tolerância relativa de gap de $10^{-4}$ (0,01\%); atingir essa tolerância
 pode encerrar a busca sem provar otimalidade exata. Nas tabelas, uma solução só
 é considerada ótima provada quando seu custo coincide com o limite inferior
-(gap zero). Cada configuração foi executada uma vez. Todas as soluções foram
-conferidas: cada VM está em exatamente um servidor, e nenhum servidor recebe
-mais CPU ou memória do que comporta. As soluções da tabela de resultados da
-seção~\ref{sec:resultados-solvers} foram aprovadas pelo validador independente
-da seção~\ref{sec:limitantes}. Os tempos são de relógio (tempo decorrido), medidos pelos próprios
+(gap zero). Cada configuração foi executada uma vez. Todas as soluções desta
+seção e da seção~5 foram aprovadas pelo validador independente da
+seção~\ref{sec:limitantes}: cada VM está em exatamente um servidor, e nenhum
+servidor recebe mais CPU ou memória do que comporta. Os tempos são de relógio (tempo decorrido), medidos pelos próprios
 \textit{solvers}. O limite de 600~s não é um teto rígido: o \textit{solver}
 só o verifica entre uma etapa e outra, e na execução do SCIP sem reforços com
 2000 VMs a etapa inicial sozinha levou 1\,189,78~s. O consumo de memória não foi
@@ -617,8 +616,9 @@ direta para o formato JSON verificado pelo \texttt{validador.py}.
 
 Um desafio clássico na aplicação de busca local a problemas de empacotamento é
 a existência de grandes \textbf{platôs na função objetivo}: como os custos dos
-servidores (100, 120 e 140) são múltiplos de 20, realocar uma VM entre dois
-servidores ativos sem esvaziar nenhum deles produz variação nula de custo
+servidores só muda quando um servidor é ligado, desligado ou troca de tipo,
+realocar uma VM entre dois servidores ativos sem esvaziar nenhum deles produz
+variação nula de custo
 ($\Delta z = 0$). Sem um critério de desempate, o algoritmo realiza uma
 caminhada aleatória sem direção.
 
@@ -673,6 +673,11 @@ Operador & Peso & Mecânica & Papel na busca \\
 \end{tabular}
 \end{center}
 
+Na prática, o \textit{Retype} quase nunca é aceito: nas execuções da
+seção~5.4, foi aceito no máximo uma vez em cerca de 20\,000 tentativas por
+execução, porque a troca de tipo já é feita pela solução inicial do FFD e pela
+recriação do \textit{Ruin-and-Recreate}, descrita a seguir.
+
 O operador \textit{Ruin-and-Recreate} é inspirado na meta-heurística
 \textit{Large Neighborhood Search} (LNS) \cite{shaw1998,ropke2006} e atua como
 mecanismo de diversificação estrutural. Ele funciona em duas etapas.
@@ -707,11 +712,9 @@ FFD é rejeitado.
 
 \paragraph{Por que essa versão do \textit{Ruin-and-Recreate}.} A primeira
 versão removia só 1 ou 2 servidores sorteados e os reinseria com o próprio FFD.
-Nela, o SA ficava preso em 2\,160 na instância de 500 VMs (ótimo 2\,120) e
-chegava a 4\,420--4\,460 na de 2000 VMs (ótimo 4\,340). Na de 1000 VMs, atingiu
-o ótimo (2\,900) em uma das duas sementes testadas e parou em 2\,940 na outra.
-A solução presa de 500 VMs usava 3
-servidores T1, 9 T2 e 5 T3. Os servidores T2 estavam com a CPU cheia e os T3
+Com ela, o SA ficava preso acima do ótimo nas instâncias maiores. Na de 500 VMs,
+a solução presa custava 2\,160 (ótimo 2\,120) e usava 3 servidores T1, 9 T2 e
+5 T3. Os servidores T2 estavam com a CPU cheia e os T3
 com a RAM cheia. Assim, nenhuma realocação abria espaço, e o FFD reconstruía
 sempre os mesmos tipos. Já a solução ótima (10 T2 e 6 T3) tem exatamente a
 mesma capacidade total: três T1 (192 núcleos, 768~GB, custo 300) equivalem a um
@@ -743,7 +746,7 @@ custo real $\sum p_{k(j)}$.
   \item \textbf{Temperatura inicial.} $T_0 = 20/\ln 20 \approx 6{,}7$. No
   início, um aumento de custo de um degrau (20) é aceito com probabilidade de 5\%.
   \item \textbf{Temperatura final.} $T_{\min} = \epsilon/1000$. No fim, só
-  melhoras no termo de ocupação são aceitas.
+  praticamente só melhoras no termo de ocupação são aceitas.
   \item \textbf{Duração.} 200\,000 iterações, com $\alpha$ calculado para ir de
   $T_0$ a $T_{\min}$ nesse número de passos.
   \item \textbf{Parada antecipada.} A busca para se o custo atingir
@@ -801,7 +804,7 @@ $\mathrm{LB}$.
 \paragraph{O SA chega ao ótimo em quase todas as execuções.} Em 23 das 25
 execuções, o SA encontrou exatamente o custo ótimo $z^*$, inclusive nas
 instâncias de 1000 VMs (5 de 5) e de 2000 VMs (4 de 5). Nas duas execuções
-restantes, a solução ficou apenas um degrau de custo acima do ótimo: 2\,160
+restantes, a solução ficou 40 unidades (dois degraus de 20) acima do ótimo: 2\,160
 (+1,9\%) com 500 VMs e 4\,380 (+0,9\%) com 2000 VMs. Na média, o desvio em relação
 ao ótimo foi de no máximo 0,38\%. Para comparação, o SCIP sem reforços não
 melhorou a solução gulosa nas instâncias de 1000 e 2000 VMs em 10~minutos
@@ -814,12 +817,14 @@ conhecido. Os ajustes feitos dessa forma foram os seguintes.
 \begin{itemize}
   \item A nova versão do \textit{Ruin-and-Recreate} (seção~5.3) nasceu da análise
   da solução em que o SA ficava preso na instância de 500 VMs.
-  \item Os pesos dos operadores foram escolhidos comparando dois conjuntos de
-  pesos nas instâncias de 500 e 2000 VMs, com 4 sementes cada.
+  \item Os pesos dos operadores foram escolhidos em testes exploratórios, não
+  reportados aqui, comparando dois conjuntos de pesos nas instâncias de 500 e
+  2000 VMs, com 4 sementes cada.
   \item Três temperaturas iniciais foram testadas nessas mesmas instâncias, sem
   diferença clara entre elas.
-  \item O orçamento de 200\,000 iterações foi mantido porque encontrou o ótimo
-  em 23 das 25 execuções reportadas nessas instâncias.
+  \item O orçamento de 200\,000 iterações foi mantido porque, nesses mesmos
+  testes, já encontrava o ótimo na maior parte das execuções; não houve uma
+  escolha independente desse valor.
   \item As sementes usadas nesses testes (0 a 3) estão entre as cinco
   reportadas na tabela.
 \end{itemize}
@@ -833,8 +838,8 @@ justa exigiria rodar o SA, sem nenhuma alteração, em instâncias não usadas n
 ajuste, como outros tamanhos ou outros trechos do conjunto de dados da Azure,
 e compará-lo ao ótimo obtido pelo Gurobi com (R2).
 
-\paragraph{Tempo de execução.} O tempo do SA é definido pelo número de
-iterações, e não pela instância. Ele cresce devagar com $n$: de 4,9~s com 100
+\paragraph{Tempo de execução.} O tempo do SA é definido principalmente pelo
+número fixo de iterações e depende pouco da instância: cresce devagar com $n$, de 4,9~s com 100
 VMs para 11,4~s com 2000 VMs. A melhor solução aparece, em média, antes de
 75\% do tempo total. Nas instâncias pequenas, o Gurobi com (R2) é mais rápido
 e ainda prova a otimalidade: 0,42~s contra 4,9~s com 100 VMs, e 2,8~s contra
@@ -844,7 +849,7 @@ contra 154,6~s, ou seja, cerca de 14 vezes menos. O SCIP com (R2) prova o ótimo
 até 1000 VMs (em 317,2~s), mas não resolve a instância de 2000 VMs em 600~s.
 
 Em resumo, nas instâncias em que foi ajustado, o SA entregou soluções ótimas ou
-a um degrau do ótimo em menos de 12~s e sem depender de licença comercial. Resta
+a dois degraus (40 unidades) do ótimo em menos de 12~s e sem depender de licença comercial. Resta
 verificar se esse desempenho se mantém em instâncias
 novas. Além disso, o SA não oferece garantia de qualidade: só se sabe que a solução é ótima porque os
 \textit{solvers} a provaram na seção~4. Em instâncias maiores, em que nenhum
@@ -886,10 +891,10 @@ conclusões são as seguintes.
   \item \textbf{A heurística gulosa já é boa, mas deixa custo na mesa.} O FFD
   adaptado ficou entre 0\% e 5,7\% acima do ótimo, em frações de segundo. Os
   métodos de otimização recuperaram essa diferença: de 2,7\% a 5,4\% do custo
-  da solução gulosa.
+  da solução gulosa, nas quatro instâncias em que ela não era ótima.
   \item \textbf{O \textit{Simulated Annealing} chegou ao ótimo ou perto dele em
   menos de 12~s.} Nas instâncias testadas, ele encontrou o ótimo em 23 das 25
-  execuções e ficou um degrau de custo acima nas outras duas. Com 2000 VMs, levou
+  execuções e ficou 40 unidades acima (dois degraus de custo) nas outras duas. Com 2000 VMs, levou
   11~s, contra 155~s do Gurobi com (R2). Como o
   método foi calibrado nas mesmas instâncias, esse desempenho ainda precisa ser
   confirmado em instâncias novas (seção~5.4).
@@ -909,7 +914,8 @@ O benefício mais direto é para os provedores de nuvem e operadores de
 \textit{data centers}. Uma alocação consolidada desliga servidores ociosos e
 reduz o consumo de energia, que é um custo relevante mesmo com os servidores
 parados \cite{barroso2007,masanet2020}. Nas instâncias estudadas, a otimização
-economizou de 2,7\% a 5,4\% em relação à heurística gulosa. Em um parque com
+economizou até 5,4\% em relação à heurística gulosa (de 2,7\% a 5,4\% nas quatro
+instâncias em que ela não era ótima). Em um parque com
 milhares de servidores, uma economia dessa ordem é significativa. Como o modelo
 escolhe entre tipos de servidor de custos diferentes, ele também serve ao
 planejamento de capacidade: dado um perfil de demanda, indica quantos servidores
@@ -997,8 +1003,8 @@ cada plano.
   resolveu o problema. O que resolveu foi examinar a solução presa e entender
   sua estrutura: os servidores T2 estavam com a CPU cheia e os T3 com a RAM
   cheia. O desempenho também dependeu de um detalhe dos dados: as VMs da Azure
-  têm poucos tamanhos distintos, e agrupá-las por tamanho tornou o SA cerca de
-  11 vezes mais rápido.
+  têm poucos tamanhos distintos, e agrupá-las por tamanho tornou o SA bem mais
+  rápido.
 \end{itemize}
 
 \vspace{1cm}
