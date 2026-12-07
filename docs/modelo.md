@@ -73,7 +73,9 @@ Opções úteis do `bpp-solvers` (no Makefile, via `EXTRA_ARGS`): `--solver guro
 `--col-cpu/--col-ram/--col-id` (se o CSV usar outros nomes de coluna), `--verbose`
 (log do solver).
 
-Cada execução **acrescenta** uma linha ao CSV de saída (não sobrescreve).
+Cada execução **acrescenta** uma linha ao CSV de saída (não sobrescreve). O `bpp-tabela`
+deduplica por (instância, método, reforços, semente), fica com a execução mais recente
+e avisa no stderr quantas linhas descartou.
 
 ## Decisões de implementação
 
@@ -85,8 +87,10 @@ Cada execução **acrescenta** uma linha ao CSV de saída (não sobrescreve).
 - `x_ijk` só é criada se a VM i cabe sozinha no tipo k.
 - **Comparação justa**: mesmo limite de tempo, `--threads 1` por padrão (o SCIP é
   sequencial), mesma tolerância de gap (1e-4) e a coluna `maquina` registra onde rodou.
+  O SCIP usa relógio de parede (`timing/clocktype = 2`) desde dez/2026; antes usava o
+  padrão, tempo de CPU, que numa execução passou do tempo real (727,6 s de CPU em 303,7 s).
 - **Gap de otimalidade** calculado igual para os dois: `(custo − bound) / custo`. A coluna
-  `gap_lb3` traz também o gap na convenção da seção 3.1 do relatório, `(z − LB3)/LB3`,
+  `gap_lb3` traz também o gap na convenção do "gap relativo ao LB" da seção 3 do relatório, `(z − LB3)/LB3`,
   para comparar com o SA nas instâncias que o solver não fecha.
 - **Bound arredondado**: como 100, 140 e 120 são múltiplos de 20, todo custo viável é
   múltiplo de 20 e o bound do solver pode subir ao próximo múltiplo (colunas
@@ -126,7 +130,8 @@ configuração, ex.: `scip+simetria`, `scip+nenhum+S=n`), no formato da seção 
 
 `make validador` (ou `bpp-validador`) confere cada JSON contra a instância CSV indicada
 no campo `instancia` (procurada em `data/instancias/` e `data/instancias/teste/`; uma
-instância real ausente é gerada a partir do dataset). Não usa o código dos solvers.
+instância real ausente é gerada a partir do dataset). Não importa nada de `bpp.modelo` nem
+de `bpp.heuristica`: lê o CSV com o módulo `csv` e tem a própria tabela de tipos.
 Todos os experimentos (`solvers`, `reforcos`, `s-ingenuo`, `teste-sintetico`, `sa`) gravam
 JSON; execuções sem solução (`erro`, `sem_solucao`, `inviavel`) não geram arquivo.
 

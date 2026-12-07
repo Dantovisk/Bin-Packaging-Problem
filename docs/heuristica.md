@@ -135,8 +135,11 @@ Valores de `status`:
 ## Resultados
 
 Cinco sementes, 200 000 iterações, um núcleo (`make sa`, dez/2026; última execução
-de cada semente). Gurobi+R2 vem de `resultados/reforcos.csv`. As 25 soluções passam
-no validador. Leia junto com a [Limitação](#limitação-ajuste-nas-instâncias-de-teste).
+de cada semente: o `bpp-tabela` deduplica por (instância, método, reforços, semente)
+e avisa quantas linhas descartou). Gurobi+R2 vem de `resultados/reforcos.csv`. As 25 soluções passam
+no validador. O relatório usa a repetição em
+`resultados/server/` (todos os experimentos numa mesma máquina, Ryzen 5 3500X): os custos
+por semente são os mesmos desta tabela, só os tempos mudam. Leia junto com a [Limitação](#limitação-ajuste-nas-instâncias-de-teste).
 
 | n | Guloso (UB) | LB3 | Ótimo z* | SA melhor | SA média | Gap z* (média) | Atingiu z* | Tempo até a melhor (s) | Tempo total (s) | Gurobi+R2 (s) |
 |---|---|---|---|---|---|---|---|---|---|---|

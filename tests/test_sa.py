@@ -7,7 +7,7 @@ import pytest
 from bpp.experimentos.rodar import anexar_csv
 from bpp.experimentos.rodar_sa import COLUNAS_SA, rodar_instancia_sa
 from bpp.experimentos.tabela import tabela_sa
-from bpp.experimentos.validador import validar
+from bpp.experimentos.validador import ler_vms, validar
 from bpp.heuristica.sa import ParametrosSA, simulated_annealing
 from bpp.modelo.instancia import ler_csv
 from bpp.modelo.limitantes import custo, limitantes_inferiores, melhor_guloso, verificar
@@ -52,7 +52,7 @@ def test_runner_csv_json_e_tabela(tmp_path):
     anexar_csv(linha, str(tmp_path / "sa.csv"), COLUNAS_SA)
 
     with open(tmp_path / "sol" / "teste_12_1__sa+s0.json") as f:
-        rel = validar(json.load(f), ler_csv(str(TESTE_12)))
+        rel = validar(json.load(f), ler_vms(TESTE_12))
     assert rel.valida, rel.erros
 
     ref = tmp_path / "ref.csv"

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import csv
 import os
+import warnings
 from dataclasses import dataclass, field
 
 
@@ -64,6 +65,8 @@ class Instancia:
 def _numero(valor: str) -> float:
     v = valor.strip()
     if v in FAIXAS_ABERTAS:
+        warnings.warn(f"faixa aberta {v!r} convertida no valor arbitrário "
+                      f"{FAIXAS_ABERTAS[v]:g} (FAIXAS_ABERTAS)", stacklevel=2)
         return FAIXAS_ABERTAS[v]
     if v.startswith(">"):
         raise ValueError(f"Faixa aberta sem conversão definida: {v!r} "

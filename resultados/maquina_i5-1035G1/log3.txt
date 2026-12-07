@@ -1,0 +1,1 @@
+instancia_1000_vms     scip   simetria  limite_tempo  custo=2980.0 bound=2851.0 gap=4.33% (arred.: 2860.0) t=600.017s UB0=2980 LB3=2780.0 valida=True (602.2s)
