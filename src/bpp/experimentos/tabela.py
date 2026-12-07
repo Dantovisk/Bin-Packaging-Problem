@@ -17,6 +17,7 @@ z* e o tempo do Gurobi+(R2) vêm dos CSVs dos solvers em --ref:
 
 import argparse
 import csv
+import sys
 from collections import defaultdict
 from statistics import mean
 
@@ -39,12 +40,20 @@ def fmt(v, casas=1, pct=False, virgula=False):
     return s.replace(".", ",") if virgula else s
 
 
-def carregar(caminho):
+def _ultimas(linhas, caminho):
+    """Deduplica por (instância, método, reforços, semente), ficando com a última
+    execução (os CSVs são append-only, em ordem cronológica)."""
     ult = {}
-    with open(caminho, encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            ult[(r["instancia"], r["metodo"], r["reforcos"])] = r
-    return sorted(ult.values(), key=lambda r: (int(r["n_vms"]), r["instancia"],
+    for r in linhas:
+        ult[(r["instancia"], r["metodo"], r.get("reforcos", ""), r.get("semente", ""))] = r
+    if len(ult) < len(linhas):
+        print(f"{caminho}: {len(linhas) - len(ult)} linha(s) repetida(s) descartada(s) "
+              "(fica a execução mais recente)", file=sys.stderr)
+    return list(ult.values())
+
+
+def carregar(caminho):
+    return sorted(_ultimas(_ler(caminho), caminho), key=lambda r: (int(r["n_vms"]), r["instancia"],
                                                r["reforcos"], r["metodo"]))
 
 
@@ -92,24 +101,24 @@ def _ler(caminho):
         return list(csv.DictReader(f))
 
 
-def tabela_sa(caminho_sa, referencias, latex=False):
+def tabela_sa(caminho_sa, referencias, latex=False, metodo_tempo="gurobi"):
     """Uma linha por instância, agregando as sementes (última execução de cada uma)."""
     por_inst = defaultdict(dict)
-    for r in _ler(caminho_sa):
+    for r in _ultimas(_ler(caminho_sa), caminho_sa):
         por_inst[r["instancia"]][r["semente"]] = r
     otimo, t_r2 = {}, {}
     for caminho in referencias:
-        for r in _ler(caminho):
+        for r in _ultimas(_ler(caminho), caminho):
             if r["status"] != "otimo":
                 continue
             otimo[r["instancia"]] = min(float(r["custo"]), otimo.get(r["instancia"], float("inf")))
-            if r["metodo"] == "gurobi" and r["reforcos"] == "simetria":
+            if r["metodo"] == metodo_tempo and r["reforcos"] == "simetria":
                 t_r2[r["instancia"]] = r["tempo"]
 
     v = latex
     cab = [("", "$n$" if latex else "n"), ("Guloso", "(UB)"), ("", "LB3"), ("Ótimo", "z*"),
            ("SA", "melhor"), ("SA", "média"), ("Gap z*", "(média)"), ("Atingiu", "z*"),
-           ("Tempo até a", "melhor (s)"), ("Tempo", "total (s)"), ("Tempo", "Gurobi+R2 (s)")]
+           ("Tempo até a", "melhor (s)"), ("Tempo", "total (s)"), ("Tempo", f"{SOLVER.get(metodo_tempo, metodo_tempo)}+R2 (s)")]
     corpo = []
     for nome, sementes in sorted(por_inst.items(), key=lambda x: int(next(iter(x[1].values()))["n_vms"])):
         rs = list(sementes.values())
@@ -144,9 +153,11 @@ def main():
     ap.add_argument("--sa", action="store_true", help="CSV do bpp-sa: tabela da seção 5")
     ap.add_argument("--ref", nargs="*", default=["resultados/solvers.csv", "resultados/reforcos.csv"],
                     help="CSVs dos solvers de onde sai o ótimo z* (com --sa)")
+    ap.add_argument("--tempo-solver", default="gurobi", choices=["gurobi", "scip"],
+                    help="solver (com R2) da coluna de tempo de referência (com --sa)")
     a = ap.parse_args()
     if a.sa:
-        print(tabela_sa(a.csv, a.ref, a.latex))
+        print(tabela_sa(a.csv, a.ref, a.latex, a.tempo_solver))
         return
     linhas = carregar(a.csv)
     if a.reforcos:

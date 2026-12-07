@@ -73,7 +73,9 @@ Opções úteis do `bpp-solvers` (no Makefile, via `EXTRA_ARGS`): `--solver guro
 `--col-cpu/--col-ram/--col-id` (se o CSV usar outros nomes de coluna), `--verbose`
 (log do solver).
 
-Cada execução **acrescenta** uma linha ao CSV de saída (não sobrescreve).
+Cada execução **acrescenta** uma linha ao CSV de saída (não sobrescreve). O `bpp-tabela`
+deduplica por (instância, método, reforços, semente), fica com a execução mais recente
+e avisa no stderr quantas linhas descartou.
 
 ## Decisões de implementação
 
@@ -126,7 +128,8 @@ configuração, ex.: `scip+simetria`, `scip+nenhum+S=n`), no formato da seção 
 
 `make validador` (ou `bpp-validador`) confere cada JSON contra a instância CSV indicada
 no campo `instancia` (procurada em `data/instancias/` e `data/instancias/teste/`; uma
-instância real ausente é gerada a partir do dataset). Não usa o código dos solvers.
+instância real ausente é gerada a partir do dataset). Não importa nada de `bpp.modelo` nem
+de `bpp.heuristica`: lê o CSV com o módulo `csv` e tem a própria tabela de tipos.
 Todos os experimentos (`solvers`, `reforcos`, `s-ingenuo`, `teste-sintetico`, `sa`) gravam
 JSON; execuções sem solução (`erro`, `sem_solucao`, `inviavel`) não geram arquivo.
 

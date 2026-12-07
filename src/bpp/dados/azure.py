@@ -51,7 +51,7 @@ class AzureVMTable:
         self.raw_dir.mkdir(parents=True, exist_ok=True)
         parcial = self.arquivo.with_name(self.arquivo.name + ".part")
         print(f"Baixando {self.url}\n  -> {self.arquivo}", file=sys.stderr)
-        with urllib.request.urlopen(self.url) as resp, open(parcial, "wb") as f:
+        with urllib.request.urlopen(self.url, timeout=60) as resp, open(parcial, "wb") as f:
             total = int(resp.headers.get("Content-Length") or 0)
             feito = 0
             while bloco := resp.read(1 << 20):
