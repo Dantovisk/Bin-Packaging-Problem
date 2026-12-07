@@ -574,63 +574,55 @@ licença comercial. Uma heurística não substitui uma formulação exata melhor
 tamanhos distintos de VM, quando as instâncias são muito maiores ou quando a
 resposta é necessária em segundos.
 
-Para esse cenário de \textit{Vector Bin Packing} bidimensional com servidores
-heterogêneos, adotou-se a meta-heurística \textbf{\textit{Simulated Annealing}
-(SA)} \cite{kirkpatrick1983}, inicializada a partir da solução construtiva
-\textit{First-Fit Decreasing} (FFD) bidimensional apresentada na seção~4.2 e
-enriquecida com operadores de vizinhança específicos para empacotamento
-heterogêneo.
+Escolhemos a meta-heurística \textbf{\textit{Simulated Annealing} (SA)}
+\cite{kirkpatrick1983}. Ela parte da solução gulosa (FFD) da seção~4.2 e usa
+operadores de vizinhança pensados para servidores de tipos diferentes.
 
 \subsection{Justificativa da Escolha e Fundamentação Teórica}
 
-A seleção do \textit{Simulated Annealing} em detrimento de meta-heurísticas
-populacionais (como Algoritmos Genéticos) ou de buscas locais puramente gulosas
-apoia-se em três características estruturais do problema:
+Preferimos o SA a uma meta-heurística populacional, como um algoritmo
+genético, ou a uma busca local que só aceita melhoras, por três motivos:
 
 \begin{itemize}
-  \item \textbf{Uso de espaço linear:} a implementação armazena as demandas e
-  as soluções atual e melhor, além de estruturas temporárias para a recriação.
-  Essas estruturas crescem linearmente com o número de VMs $n$, sem manter a
-  árvore de busca de um \textit{branch-and-bound}.
-  \item \textbf{Escape de ótimos locais em ambientes heterogêneos:} no
-  \textit{Variable Sized Bin Packing Problem} \cite{friesen1986,haouari2009},
-  melhorar uma alocação frequentemente exige mudanças estruturais conjuntas ---
-  por exemplo, substituir dois servidores Tipo~1 (custo 100 cada) por um único
-  servidor Tipo~2 (custo 140) ou Tipo~3 (custo 120). Uma busca local de descida
-  simples fica presa em ótimos locais sempre que um movimento intermediário
-  aumenta temporariamente o custo. O critério probabilístico de Metropolis do
-  SA \cite{kirkpatrick1983} permite aceitar piores soluções de forma controlada,
-  viabilizando a travessia dessas barreiras.
-  \item \textbf{Aproveitamento da solução inicial (\textit{warm start}):} como
-  mostrado na seção~4.3, a heurística gulosa FFD já entrega soluções válidas
-  entre 0\% e 5,7\% acima do ótimo $z^*$ em frações de segundo. Partir dessa
-  configuração com temperatura inicial moderada evita desperdiçar iterações na
-  construção básica da alocação e concentra a busca no refinamento fino.
+  \item \textbf{Pouca memória.} O SA guarda apenas as demandas, a solução
+  atual, a melhor encontrada e algumas estruturas temporárias, e tudo isso
+  cresce linearmente com o número de VMs $n$. Não há uma árvore de busca para
+  armazenar, como no \textit{branch-and-bound}.
+  \item \textbf{Saída de ótimos locais.} Em problemas com recipientes de
+  tamanhos diferentes \cite{friesen1986,haouari2009}, melhorar uma alocação
+  muitas vezes exige mexer em vários servidores ao mesmo tempo, por exemplo
+  trocar dois servidores Tipo~1 (custo 100 cada) por um Tipo~2 (custo 140) ou
+  por um Tipo~3 (custo 120). Uma busca local que só aceita melhoras trava
+  sempre que o caminho até uma solução melhor passa por um passo que piora o
+  custo. O SA aceita esses passos piores com uma probabilidade controlada (o
+  critério de Metropolis \cite{kirkpatrick1983}), e assim consegue atravessar
+  essas barreiras.
+  \item \textbf{Bom ponto de partida.} Como mostrado na seção~4.3, a solução
+  gulosa já fica entre 0\% e 5,7\% acima do ótimo $z^*$ e é obtida em frações
+  de segundo. Começando dela, com uma temperatura inicial moderada, o SA não
+  gasta iterações montando uma alocação do zero e se concentra em refiná-la.
 \end{itemize}
 
 \subsection{Representação da Solução e Função de Avaliação Auxiliar}
 
-Uma solução $S$ é representada diretamente como um conjunto de servidores ativos
-$\mathcal{A}(S)$, no qual cada servidor $j \in \mathcal{A}(S)$ armazena seu tipo
-$k(j) \in K$, a lista de VMs alocadas e suas cargas acumuladas de CPU
-($u_j^{cpu}$) e memória ($u_j^{ram}$). Todas as operações mantêm a viabilidade
-das restrições de capacidade ($u_j^{cpu} \le C_{k(j)}^{cpu}$ e
-$u_j^{ram} \le C_{k(j)}^{ram}$) e de alocação única, permitindo a exportação
-direta para o formato JSON verificado pelo \texttt{validador.py}.
+Uma solução $S$ é guardada como o conjunto de servidores ligados
+$\mathcal{A}(S)$. Para cada servidor $j \in \mathcal{A}(S)$, registramos o tipo
+$k(j) \in K$, a lista de VMs alocadas e a carga acumulada de CPU ($u_j^{cpu}$)
+e de memória ($u_j^{ram}$). Todas as operações preservam as capacidades
+($u_j^{cpu} \le C_{k(j)}^{cpu}$ e $u_j^{ram} \le C_{k(j)}^{ram}$) e a alocação
+única, então qualquer solução pode ser gravada direto no formato JSON lido pelo
+\texttt{validador.py}.
 
-Um desafio clássico na aplicação de busca local a problemas de empacotamento é
-a existência de grandes \textbf{platôs na função objetivo}: como os custos dos
-servidores só muda quando um servidor é ligado, desligado ou troca de tipo,
-realocar uma VM entre dois servidores ativos sem esvaziar nenhum deles produz
-variação nula de custo
-($\Delta z = 0$). Sem um critério de desempate, o algoritmo realiza uma
-caminhada aleatória sem direção.
+Um problema conhecido da busca local em empacotamento são os \textbf{platôs da
+função objetivo}. O custo total só muda quando um servidor é ligado, desligado
+ou troca de tipo. Mover uma VM entre dois servidores ligados, sem esvaziar
+nenhum deles, não altera o custo ($\Delta z = 0$), e, sem algum critério de
+desempate, a busca fica andando sem direção.
 
-Seguindo a proposta de Falkenauer \cite{falkenauer1998} para problemas de
-agrupamento e empacotamento, adota-se uma função de avaliação auxiliar que
-bonifica configurações com maior concentração de carga (quadrado das taxas de
-utilização), incentivando o esvaziamento progressivo de servidores pouco
-ocupados:
+Para dar uma direção à busca, seguimos a ideia de Falkenauer
+\cite{falkenauer1998} e usamos uma função auxiliar que premia servidores mais
+cheios (pela soma dos quadrados das taxas de ocupação). Assim, a busca tende a
+esvaziar, aos poucos, os servidores pouco ocupados:
 \begin{equation}
   f(S) = \sum_{j \in \mathcal{A}(S)} p_{k(j)} \;-\; \epsilon \sum_{j \in \mathcal{A}(S)}
   \left[
@@ -638,18 +630,17 @@ ocupados:
     \left(\frac{u_j^{ram}}{C_{k(j)}^{ram}}\right)^2
   \right] .
 \end{equation}
-O parâmetro $\epsilon > 0$ é escolhido pequeno o suficiente para que o termo
-secundário nunca supere o menor degrau discreto de custo (20 unidades
-monetárias). Dessa forma, qualquer redução efetiva no custo real
-$\sum p_{k(j)}$ prevalece estritamente sobre o termo de ocupação, enquanto
-soluções de mesmo custo passam a ser ordenadas pela sua capacidade de
-consolidação.
+O parâmetro $\epsilon > 0$ é pequeno o bastante para que o termo de ocupação
+nunca valha mais que o menor degrau de custo (20 unidades). Com isso, qualquer
+redução no custo real $\sum p_{k(j)}$ sempre prevalece, e o termo de ocupação
+só serve para desempatar soluções de mesmo custo, favorecendo as mais
+consolidadas.
 
 \subsection{Operadores de Vizinhança e Esquema de Resfriamento}
 
-Para explorar simultaneamente o balanceamento entre CPU e RAM e a escolha entre
-os três tipos de servidor, cada iteração do SA sorteia um entre quatro
-operadores de vizinhança, com as probabilidades (pesos) da tabela abaixo:
+A cada iteração, o SA sorteia um de quatro operadores de vizinhança, com os
+pesos da tabela abaixo. Juntos, eles cuidam tanto do equilíbrio entre CPU e RAM
+quanto da escolha do tipo de cada servidor.
 
 \begin{center}\small
 \begin{tabular}{l c >{\raggedright\arraybackslash}p{5.5cm} >{\raggedright\arraybackslash}p{4.6cm}}
@@ -682,9 +673,9 @@ seção~5.4, foi aceito no máximo uma vez em cerca de 20\,000 tentativas por
 execução, porque a troca de tipo já é feita pela solução inicial do FFD e pela
 recriação do \textit{Ruin-and-Recreate}, descrita a seguir.
 
-O operador \textit{Ruin-and-Recreate} é inspirado na meta-heurística
-\textit{Large Neighborhood Search} (LNS) \cite{shaw1998,ropke2006} e atua como
-mecanismo de diversificação estrutural. Ele funciona em duas etapas.
+O \textit{Ruin-and-Recreate} se inspira na \textit{Large Neighborhood Search}
+(LNS) \cite{shaw1998,ropke2006}: em vez de mexer em uma VM por vez, ele desmonta
+uma parte da solução e a monta de novo. Funciona em duas etapas.
 
 \begin{itemize}
   \item \textbf{Ruína.} Remove de 1 a 3 servidores inteiros: o primeiro é o
@@ -702,17 +693,17 @@ mecanismo de diversificação estrutural. Ele funciona em duas etapas.
   que comporta sua carga.
 \end{itemize}
 
-Para encher cada servidor, usa-se a afinidade vetorial (\textit{Dot-Product})
-avaliada por Panigrahy et al.\ \cite{panigrahy2011}: entra a VM que maximiza
+Para encher cada servidor, usamos o critério de produto escalar
+(\textit{Dot-Product}) avaliado por Panigrahy et al.\ \cite{panigrahy2011}:
+entra a VM que maximiza
 $\left(w_i^{cpu} f^{cpu}\right)/\left(C^{cpu}\right)^2 +
 \left(w_i^{ram} f^{ram}\right)/\left(C^{ram}\right)^2$, em que $f$ é a folga
-do servidor. Esse critério é sensível ao acoplamento entre CPU e RAM, o que é
-particularmente relevante porque a razão média de memória por núcleo varia de
-6,4~GB/núcleo nas instâncias pequenas para 2,7~GB/núcleo na de 2000 VMs
-(seção~4.3). Um ruído de $\pm 10\%$ na nota de cada tamanho de VM perturba
-levemente as escolhas, de modo que duas reinserções do mesmo conjunto
-raramente coincidem. Um movimento que eleve o custo acima do $\mathrm{UB}$ do
-FFD é rejeitado.
+do servidor. Esse critério olha para CPU e RAM ao mesmo tempo, o que importa
+aqui porque a memória por núcleo varia bastante entre as instâncias: de
+6,4~GB/núcleo nas pequenas a 2,7~GB/núcleo na de 2000 VMs (seção~4.3). Um
+ruído de $\pm 10\%$ na nota de cada tamanho de VM faz com que duas
+reconstruções do mesmo conjunto raramente saiam iguais. Movimentos que
+deixariam o custo acima do $\mathrm{UB}$ do FFD são rejeitados.
 
 \paragraph{Por que essa versão do \textit{Ruin-and-Recreate}.} A primeira
 versão removia só 1 ou 2 servidores sorteados e os reinseria com o próprio FFD.
@@ -730,15 +721,14 @@ recalibrados em seguida, dando mais espaço ao \textit{Ruin-and-Recreate}. Tanto
 esse diagnóstico quanto a calibração usaram as mesmas instâncias em que o SA é
 avaliado na seção~5.4. As consequências disso são discutidas lá.
 
-\paragraph{Critério de aceitação e resfriamento.} A partir da solução inicial
-$S_0$ gerada pelo FFD, seja $S'$ uma solução vizinha viável e
-$\Delta = f(S') - f(S)$. Se $\Delta < 0$, o movimento é aceito imediatamente;
-caso contrário, é aceito com probabilidade $\exp(-\Delta / T)$, onde $T$ é a
-temperatura corrente \cite{kirkpatrick1983}. A temperatura decai segundo um
-esquema geométrico $T_{t+1} = \alpha T_t$ (com $0 < \alpha < 1$) até atingir a
-temperatura mínima $T_{\min}$ ou o limite de iterações/tempo estabelecido. Ao
-longo de toda a execução, armazena-se a melhor solução viável $S^*$ segundo o
-custo real $\sum p_{k(j)}$.
+\paragraph{Critério de aceitação e resfriamento.} Seja $S$ a solução atual
+(no início, a do FFD), $S'$ uma vizinha viável e $\Delta = f(S') - f(S)$. Se
+$\Delta < 0$, o movimento é aceito; caso contrário, é aceito com probabilidade
+$\exp(-\Delta / T)$, em que $T$ é a temperatura atual \cite{kirkpatrick1983}.
+A temperatura cai de forma geométrica, $T_{t+1} = \alpha T_t$ com
+$0 < \alpha < 1$, até chegar a $T_{\min}$ ou ao limite de iterações ou de
+tempo. Durante toda a execução, guardamos a melhor solução viável $S^*$
+segundo o custo real $\sum p_{k(j)}$.
 
 \paragraph{Parâmetros.} Os valores usados foram os seguintes.
 \begin{itemize}
@@ -749,7 +739,7 @@ custo real $\sum p_{k(j)}$.
   degrau de custo, como exigido acima.
   \item \textbf{Temperatura inicial.} $T_0 = 20/\ln 20 \approx 6{,}7$. No
   início, um aumento de custo de um degrau (20) é aceito com probabilidade de 5\%.
-  \item \textbf{Temperatura final.} $T_{\min} = \epsilon/1000$. No fim, só
+  \item \textbf{Temperatura final.} $T_{\min} = \epsilon/1000$. No fim,
   praticamente só melhoras no termo de ocupação são aceitas.
   \item \textbf{Duração.} 200\,000 iterações, com $\alpha$ calculado para ir de
   $T_0$ a $T_{\min}$ nesse número de passos.
@@ -766,10 +756,10 @@ O algoritmo foi avaliado nas mesmas cinco instâncias da seção~4 (50, 100, 500
 pelo validador independente (\texttt{validador.py}). O SA foi implementado em
 Python puro, sem nenhum \textit{solver}.
 
-Como o custo ótimo $z^*$ é conhecido para todas as instâncias (seção~4.4), a
-qualidade da solução do SA ($z_{\mathrm{SA}}$) é medida pelo \textbf{desvio em
-relação ao ótimo}, $(z_{\mathrm{SA}} - z^*)/z^*$, e comparada tanto ao custo
-guloso ($\mathrm{UB}$) quanto ao limitante inferior $\mathrm{LB}$.
+Como o custo ótimo $z^*$ de todas as instâncias é conhecido (seção~4.4),
+medimos a qualidade do SA ($z_{\mathrm{SA}}$) pelo \textbf{desvio em relação
+ao ótimo}, $(z_{\mathrm{SA}} - z^*)/z^*$, e também a comparamos com o custo
+guloso ($\mathrm{UB}$) e com o limitante inferior $\mathrm{LB}$.
 
 % Dados: resultados/server/sa.csv e reforcos_r2.csv
 %   (uv run bpp-tabela resultados/server/sa.csv --sa --ref resultados/server/reforcos_r2.csv --latex [--tempo-solver scip])
@@ -842,9 +832,9 @@ justa exigiria rodar o SA, sem nenhuma alteração, em instâncias não usadas n
 ajuste, como outros tamanhos ou outros trechos do conjunto de dados da Azure,
 e compará-lo ao ótimo obtido pelo Gurobi com (R2).
 
-\paragraph{Tempo de execução.} O tempo do SA é definido principalmente pelo
-número fixo de iterações e depende pouco da instância: cresce devagar com $n$, de 4,9~s com 100
-VMs para 11,4~s com 2000 VMs. A melhor solução aparece, em média, antes de
+\paragraph{Tempo de execução.} O tempo do SA depende sobretudo do número
+fixo de iterações, e pouco da instância: vai de 4,9~s com 100 VMs a 11,4~s com
+2000 VMs. A melhor solução aparece, em média, antes de
 75\% do tempo total. Nas instâncias pequenas, o Gurobi com (R2) é mais rápido
 e ainda prova a otimalidade: 0,42~s contra 4,9~s com 100 VMs, e 2,8~s contra
 7,5~s com 500 VMs. A vantagem do SA aparece nas instâncias grandes: com 1000
@@ -855,12 +845,11 @@ até 1000 VMs (em 317,2~s), mas não resolve a instância de 2000 VMs em 600~s.
 Em resumo, nas instâncias em que foi ajustado, o SA entregou soluções ótimas ou
 a dois degraus (40 unidades) do ótimo em menos de 12~s e sem depender de licença comercial. Resta
 verificar se esse desempenho se mantém em instâncias
-novas. Além disso, o SA não oferece garantia de qualidade: só se sabe que a solução é ótima porque os
-\textit{solvers} a provaram na seção~4. Em instâncias maiores, em que nenhum
-\textit{solver} prova o ótimo, a referência disponível sem \textit{solver}
-passa a ser o gap
-em relação a $\mathrm{LB}$. Nas instâncias testadas, esse gap foi de no
-máximo 9,8\% para o próprio ótimo.
+novas. Além disso, o SA não garante a qualidade do que encontra: só sabemos
+que suas soluções são ótimas porque os \textit{solvers} provaram isso na
+seção~4. Em instâncias maiores, sem um \textit{solver} que prove o ótimo, a
+referência passa a ser o gap em relação ao $\mathrm{LB}$, que, nas instâncias
+testadas, chegou a 9,8\% mesmo para a solução ótima.
 
 \section{Conclusão}
 
@@ -944,7 +933,7 @@ cada plano.
 \subsection{Direções para trabalhos futuros}
 
 \begin{itemize}
-  \item \textbf{Validação do SA em instâncias novas.} É o passo mais urgente.
+  \item \textbf{Validação do SA em instâncias novas.} 
   Consiste em rodar o SA, sem alterações, em instâncias não usadas na calibração
   (outros tamanhos ou outros trechos do conjunto de dados), comparando com o
   ótimo do Gurobi com (R2). A calibração em si também pode ser feita de forma
