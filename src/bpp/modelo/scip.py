@@ -24,6 +24,9 @@ class ScipSolver(Solver):
         m = Model(f"binpacking_{inst.nome}")
         if not op.verbose:
             m.hideOutput()
+        # o padrão do SCIP é tempo de CPU, que passa do tempo real se algum componente
+        # usar mais de um thread; relógio de parede deixa o limite igual ao do Gurobi
+        m.setParam("timing/clocktype", 2)
         m.setParam("limits/time", op.tempo_limite)
         m.setParam("limits/gap", op.gap_tolerancia)
         m.setParam("randomization/randomseedshift", op.semente)

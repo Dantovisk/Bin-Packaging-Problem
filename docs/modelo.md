@@ -87,8 +87,10 @@ e avisa no stderr quantas linhas descartou.
 - `x_ijk` só é criada se a VM i cabe sozinha no tipo k.
 - **Comparação justa**: mesmo limite de tempo, `--threads 1` por padrão (o SCIP é
   sequencial), mesma tolerância de gap (1e-4) e a coluna `maquina` registra onde rodou.
+  O SCIP usa relógio de parede (`timing/clocktype = 2`) desde dez/2026; antes usava o
+  padrão, tempo de CPU, que numa execução passou do tempo real (727,6 s de CPU em 303,7 s).
 - **Gap de otimalidade** calculado igual para os dois: `(custo − bound) / custo`. A coluna
-  `gap_lb3` traz também o gap na convenção da seção 3.1 do relatório, `(z − LB3)/LB3`,
+  `gap_lb3` traz também o gap na convenção do "gap relativo ao LB" da seção 3 do relatório, `(z − LB3)/LB3`,
   para comparar com o SA nas instâncias que o solver não fecha.
 - **Bound arredondado**: como 100, 140 e 120 são múltiplos de 20, todo custo viável é
   múltiplo de 20 e o bound do solver pode subir ao próximo múltiplo (colunas
