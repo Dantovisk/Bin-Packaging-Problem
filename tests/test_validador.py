@@ -1,3 +1,4 @@
+import ast
 import copy
 import json
 import subprocess
@@ -7,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from bpp.experimentos.rodar import salvar_solucao_json
-from bpp.experimentos.validador import validar
+from bpp.experimentos.validador import ler_vms, validar
 from bpp.modelo.comum import Opcoes
 from bpp.modelo.instancia import ler_csv
 from bpp.modelo.limitantes import calcular_S, custo, melhor_guloso
@@ -32,8 +33,24 @@ def sol_json(inst, tmp_path_factory):
         return json.load(f), caminho
 
 
-def test_solucao_do_solver_valida(inst, sol_json):
-    rel = validar(sol_json[0], inst)
+@pytest.fixture(scope="module")
+def vms():
+    return ler_vms(TESTE_12)
+
+
+def test_leitura_independente_bate(inst, vms):
+    assert vms == list(zip(inst.ids, inst.cpu, inst.ram))
+
+
+def test_validador_nao_importa_metodos():
+    arvore = ast.parse((RAIZ / "src/bpp/experimentos/validador.py").read_text())
+    modulos = [n.module for n in ast.walk(arvore) if isinstance(n, ast.ImportFrom)]
+    modulos += [a.name for n in ast.walk(arvore) if isinstance(n, ast.Import) for a in n.names]
+    assert not any(m.startswith(("bpp.modelo", "bpp.heuristica")) for m in modulos), modulos
+
+
+def test_solucao_do_solver_valida(vms, sol_json):
+    rel = validar(sol_json[0], vms)
     assert rel.valida, rel.erros
     assert rel.custo_calculado == rel.custo_declarado
 
@@ -52,26 +69,26 @@ def _alterar(sol, f):
     (lambda s: s.update(custo=s["custo"] - 20), "custo declarado"),
     (lambda s: s.pop("servidores"), "servidores"),
 ])
-def test_detecta_erros(inst, sol_json, alteracao, trecho):
-    rel = validar(_alterar(sol_json[0], alteracao), inst)
+def test_detecta_erros(vms, sol_json, alteracao, trecho):
+    rel = validar(_alterar(sol_json[0], alteracao), vms)
     assert not rel.valida
     assert any(trecho in e for e in rel.erros), rel.erros
 
 
-def test_detecta_capacidade(inst, sol_json):
+def test_detecta_capacidade(vms, sol_json):
     def juntar_tudo(s):
         todas = [vm for srv in s["servidores"] for vm in srv["vms"]]
         s["servidores"] = [{"id": "t1_0", "tipo": 1, "vms": todas}]
         s["custo"] = 100
-    rel = validar(_alterar(sol_json[0], juntar_tudo), inst)
+    rel = validar(_alterar(sol_json[0], juntar_tudo), vms)
     assert any("CPU" in e or "RAM" in e for e in rel.erros), rel.erros
 
 
-def test_servidor_vazio_e_aviso(inst, sol_json):
+def test_servidor_vazio_e_aviso(vms, sol_json):
     def vazio(s):
         s["servidores"].append({"id": "extra", "tipo": 1, "vms": []})
         s["custo"] += 100
-    rel = validar(_alterar(sol_json[0], vazio), inst)
+    rel = validar(_alterar(sol_json[0], vazio), vms)
     assert rel.valida and any("sem VMs" in a for a in rel.avisos)
 
 
