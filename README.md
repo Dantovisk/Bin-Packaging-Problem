@@ -48,6 +48,7 @@ uv run bpp-solvers data/instancias/instancia_300_vms.csv   # o runner gera se fa
 | `data/instancias/` | Instâncias reais `instancia_<N>_vms.csv` |
 | `data/instancias/teste/` | Instâncias sintéticas, só para testar o código |
 | `resultados/` | `solvers.csv` (resultados principais), `reforcos.csv`, `s_ingenuo.csv`, `sa.csv` e `solucoes/` (JSONs das soluções; `reforcos/`, `s_ingenuo/` e `sa/` em subpastas) |
+| `resultados/maquina_i5-1035G1/` | SA, Gurobi+R2 e SCIP+R2 repetidos numa mesma máquina (tempos da seção 5.4 do relatório) |
 | `resultados/teste/` | Resultados das instâncias sintéticas |
 | `tests/` | Testes (`make test`) |
 | `docs/modelo.md` | Modelo, decisões de implementação e formato da saída |
