@@ -77,6 +77,8 @@ A partir do arquivo compactado de declaração de instâncias (\texttt{trace\_da
 \end{itemize}
 Esta abordagem isola as restrições multidimensionais mantendo o realismo dos tamanhos de carga e mitigando a explosão combinatória prematura nos \textit{solvers} exatos.
 
+\paragraph{Limitações das instâncias.} As instâncias são as $n$ primeiras linhas do arquivo, e não uma amostra aleatória do conjunto de dados. Além disso, as colunas \texttt{vmcreated} e \texttt{vmdeleted}, que registram quando cada VM foi criada e removida, foram ignoradas. Por isso, uma instância pode juntar VMs que nunca existiram ao mesmo tempo, e o problema resolvido aqui é o de alocar um conjunto fixo de demandas, não o estado de um \textit{data center} em um instante real. Uma alternativa mais fiel seria formar cada instância com as VMs ativas em um instante $t$ (isto é, com $\texttt{vmcreated} \le t < \texttt{vmdeleted}$); essa versão não foi testada. As conclusões deste trabalho valem, portanto, para as cinco instâncias usadas, e não necessariamente para outros trechos do conjunto de dados.
+
 \subsection{Definição das Capacidades e Custos dos Servidores Físicos}
 
 Embora os \textit{traces} públicos forneçam a demanda das máquinas virtuais, eles não especificam o catálogo nem os custos dos servidores físicos usados como hospedeiros neste modelo.
@@ -91,7 +93,9 @@ A modelagem proposta admite $m$ tipos de servidores heterogêneos. Neste trabalh
     \item \textbf{Servidor Tipo 3 (Otimizado para Computação):} Destinado a alto processamento. Capacidade ampliada para 128 \textit{cores} e 256 GB de RAM. Custo de operação fixado em 120 unidades monetárias.
 \end{itemize}
 
-Com essa definição, o modelo matemático deixa de ser um empacotamento genérico que apenas minimiza o número de máquinas ativas. O algoritmo passa a realizar escolhas de alocação orientadas a custo, precisando decidir, por exemplo, se é mais barato alocar duas VMs em um Servidor Tipo 2 ou dividi-las em dois Servidores Tipo 1.
+Com essa definição, o modelo matemático deixa de ser um empacotamento genérico que apenas minimiza o número de máquinas ativas. O algoritmo passa a realizar escolhas de alocação orientadas a custo. Por exemplo, três servidores Tipo 1 (192 núcleos e 768~GB no total, custo 300) têm exatamente a mesma capacidade somada que um Tipo 2 mais um Tipo 3 (também 192 núcleos e 768~GB, custo 260). A segunda opção é mais barata, mas só é viável se as VMs puderem ser redistribuídas entre um servidor com muita memória e outro com muita CPU sem exceder nenhuma das duas capacidades em cada um, o que depende da combinação de VMs. Essa troca aparece de fato nos resultados da seção~5.3.
+
+\paragraph{Custos adotados.} Os custos 100, 140 e 120 são uma hipótese deste estudo. Uma análise de sensibilidade com outros custos não foi feita. Os três valores são múltiplos de 20, e dois detalhes da implementação usam esse fato: o arredondamento do limite inferior dos \textit{solvers} (seção~4.2) e a escolha do parâmetro $\epsilon$ do método alternativo (seção~5.3), ambos calculados a partir do máximo divisor comum dos custos. Com outros custos, os tipos escolhidos e os custos ótimos podem mudar.
 
 \section{Modelagem Matemática}
 O problema foi estruturado como uma variante do \textit{Bin Packing Problem}, visando não apenas minimizar o número de servidores, mas sim minimizar o custo total de infraestrutura alocando itens em diferentes tipos de servidores (cada um com custo, capacidade de CPU e capacidade de memória distintos).
@@ -156,6 +160,20 @@ Domínio das variáveis:
     y_{jk} &\in \{0, 1\}, \quad \forall k \in K, \forall j \in J_k
 \end{align}
 
+\noindent\textbf{Restrição opcional de quebra de simetria.} Os servidores de um
+mesmo tipo são idênticos, de modo que renumerá-los produz cópias da mesma
+solução. A restrição
+\begin{align}
+    y_{jk} &\ge y_{(j+1)k}, \quad \forall k \in K, \ \forall j \in \{1, \dots, S_k - 1\}
+    \tag{R2}\label{eq:r2}
+\end{align}
+obriga que os servidores de cada tipo sejam ligados em ordem e elimina essas
+cópias sem excluir nenhuma solução de custo diferente. Ela não faz parte do
+modelo original, cujos resultados aparecem na seção~\ref{sec:resultados-solvers},
+mas é a configuração final adotada: a seção~4.4 mostra que ela foi o ajuste que
+mais acelerou os dois \textit{solvers}, e é com ela que o ótimo de todas as
+instâncias foi provado.
+
 \subsection{Limitantes Inferiores e Validação das Soluções}
 \label{sec:limitantes}
 
@@ -165,7 +183,10 @@ quando a solução vem de uma heurística, que não produz limite algum, é prec
 outra referência para saber o quanto ela pode estar longe do ótimo. Um
 limitante inferior $\mathrm{LB}$ cumpre esse papel: como nenhuma solução viável
 custa menos que $\mathrm{LB}$, uma solução de custo $z$ está no máximo
-$(z - \mathrm{LB})/\mathrm{LB}$ acima do ótimo. Quanto mais forte o limitante,
+$(z - \mathrm{LB})/\mathrm{LB}$ acima do ótimo. Chamamos essa razão de
+\textbf{gap relativo ao LB}, para não confundi-la com o gap do \textit{solver}
+definido na seção~4.1, que usa o limite inferior do próprio \textit{solver} e
+divide por $z$. Quanto mais forte o limitante,
 mais informativa é essa garantia. Os limitantes usados aqui ignoram que as VMs
 são indivisíveis e consideram apenas a demanda total. Por isso, são calculados
 em frações de segundo, qualquer que seja o número de VMs.
@@ -196,8 +217,10 @@ limitantes, em ordem crescente de força, são considerados:
 Para que os resultados dos \textit{solvers} e do método alternativo sejam
 comparáveis, todas as soluções são gravadas em um formato JSON comum (lista de
 servidores abertos, com o tipo $k$ e as VMs alocadas) e verificadas por um
-validador independente (\texttt{validador.py}), que não reutiliza o código dos
-métodos avaliados. O validador confere que:
+validador independente (\texttt{validador.py}). Ele não reutiliza o código dos
+métodos avaliados: lê o arquivo da instância por conta própria e tem a sua
+própria tabela de capacidades e custos dos servidores, sem importar nenhum
+módulo dos \textit{solvers} ou da heurística. O validador confere que:
 (i) cada VM da instância aparece em exatamente um servidor, garantindo a
 restrição de alocação única; (ii) em cada servidor, a soma das demandas de CPU
 e a de RAM não excedem $C_k^{cpu}$ e $C_k^{ram}$; e (iii) o custo informado
@@ -233,6 +256,19 @@ diferença nos resultados vem dos solvers, e não do modelo.
 particionador. As duas maiores foram incluídas para descobrir a partir de que
 tamanho os solvers deixam de dar conta do problema.
 
+\paragraph{Máquinas.} Os experimentos das seções~4.2 a~4.4 (os dois
+\textit{solvers}, com e sem reforços) rodaram todos na mesma máquina: um
+notebook com processador Intel Core i5-1335U, 8~GB de memória e Ubuntu~24.04.
+Para que os tempos do método alternativo (seção~5) pudessem ser comparados aos
+de um \textit{solver} na mesma máquina, o SA e o SCIP com (R2) foram executados
+de novo em uma segunda máquina: um notebook com processador Intel Core
+i5-1035G1 (4 núcleos, 8 \textit{threads}), 11~GB de memória e Arch Linux, com
+as mesmas versões do SCIP e do PySCIPOpt. O Gurobi não foi executado nessa
+segunda máquina, porque ela não tinha licença acadêmica instalada, e a licença
+que acompanha o \texttt{gurobipy} limita o tamanho do modelo. Por isso, os
+tempos do Gurobi citados na seção~5 vêm da primeira máquina e não são
+diretamente comparáveis aos do SA.
+
 \paragraph{Condições iguais para os dois.} Os dois solvers usaram o mesmo
 limite de 600~s (10~minutos) por execução e um único núcleo do processador:
 o SCIP não usa mais de um, e dar mais núcleos só ao Gurobi seria uma vantagem
@@ -257,7 +293,8 @@ sistematicamente nos resultados e não é comparado neste relatório.
   qual ele garante que \emph{nenhuma} solução consegue ficar.
 \end{itemize}
 A diferença percentual entre os dois, $(z - \underline{z})/z$, é chamada de
-\textbf{gap}. Quando o gap chega a zero, o solver provou que a solução
+\textbf{gap} (ou gap do \textit{solver}; é a única medida chamada apenas de
+``gap'' nas tabelas). Quando o gap chega a zero, o solver provou que a solução
 encontrada é a melhor possível, isto é, a solução \textbf{ótima}. Se o tempo
 acaba antes disso, ficamos com a melhor solução encontrada e com o gap, que
 diz quanto, no pior caso, ela ainda pode estar acima da ótima. Calculamos o gap
@@ -389,7 +426,7 @@ subseção.
 \begin{tabular}{r r r r r r r}
 \hline
 $n$ & Guloso (UB) & $\mathrm{LB}_1$ & $\mathrm{LB}_2$ & $\mathrm{LB}_3$ &
-Ótimo $z^*$ & Gap $\mathrm{LB}_3$ \\
+Ótimo $z^*$ & Gap rel. $\mathrm{LB}_3$ \\
 \hline
 50   & 480    & 379,7    & 402,8    & 480    & 480    & 0,00\% \\
 100  & 940    & 713,2    & 757,4    & 820    & 900    & 9,76\% \\
@@ -397,8 +434,8 @@ $n$ & Guloso (UB) & $\mathrm{LB}_1$ & $\mathrm{LB}_2$ & $\mathrm{LB}_3$ &
 1000 & 2\,980 & 2\,072,8 & 2\,721,3 & 2\,780 & 2\,900 & 4,32\% \\
 2000 & 4\,520 & 3\,577,5 & 4\,141,1 & 4\,200 & 4\,340 & 3,33\% \\
 \hline
-\multicolumn{7}{l}{\footnotesize Gap $\mathrm{LB}_3$: quanto o ótimo fica
-acima de $\mathrm{LB}_3$, $(z^* - \mathrm{LB}_3)/\mathrm{LB}_3$.} \\
+\multicolumn{7}{l}{\footnotesize Gap rel. $\mathrm{LB}_3$: gap relativo ao
+$\mathrm{LB}_3$ (seção~\ref{sec:limitantes}), $(z^* - \mathrm{LB}_3)/\mathrm{LB}_3$.} \\
 \end{tabular}
 \end{center}
 
@@ -454,11 +491,17 @@ de 4,97\%.} \\
 \end{center}
 
 \paragraph{(R1) atrapalha.} Ela deixou os dois solvers mais lentos em todos os
-casos. Na instância de 500 VMs, (R1) acrescenta 28\,000 restrições a um modelo
-que tinha 612, e cada passo do solver fica muito mais pesado: o Gurobi ficou
-2,3 vezes mais lento, e o SCIP não terminou em 10~minutos. Os solvers já
-conseguem deduzir essa regra sozinhos quando ela é útil; escrevê-la para todos
-os pares só aumenta o modelo.
+casos. Em princípio, (R1) é uma desagregação que aperta a relaxação linear:
+sem ela, a relaxação pode ligar ``uma fração'' de servidor, com $y_{jk}$ igual
+apenas à fração da capacidade usada, e espalhar as VMs em pedaços por muitos
+servidores; com ela, cada $x_{ijk}$ fica limitado por $y_{jk}$, o que dificulta
+essas soluções fracionárias. O preço é o tamanho do modelo: na instância de
+500 VMs, (R1) acrescenta 28\,000 restrições a um modelo que tinha 612, e cada
+subproblema fica muito mais caro de resolver. Nos nossos testes, o ganho na
+relaxação não compensou esse custo: o Gurobi ficou 2,3 vezes mais lento, e o
+SCIP não terminou em 10~minutos. Não medimos separadamente o limite inferior
+obtido na raiz com e sem (R1), de modo que não sabemos quanto a relaxação de
+fato melhorou nessas instâncias.
 
 \paragraph{(R2) ajuda, principalmente nas instâncias maiores.} Com apenas 53
 restrições a mais na instância de 500 VMs, (R2) reduziu o tempo do Gurobi de
@@ -526,23 +569,42 @@ SCIP   & 500 VMs & 1000 VMs \\
   instância de 2000 VMs.
 \end{itemize}
 
-Em resumo, a abordagem exata funciona bem até algumas centenas de VMs com
-qualquer um dos dois solvers. Acima disso, ela depende de um solver comercial
-e de ajustes no modelo, e o custo computacional cresce depressa, enquanto
-um data center real tem muito mais VMs: o próprio conjunto de dados da Azure
-tem cerca de 2~milhões. Isso motiva o método alternativo da seção~5. Como a
-melhor solução de todas as instâncias é conhecida, esse método pode ser
-avaliado diretamente, comparando o seu custo com o ótimo.
+Em resumo, \emph{com a formulação por VM da seção~3}, a abordagem exata
+funcionou bem até algumas centenas de VMs com qualquer um dos dois solvers.
+Acima disso, ela dependeu de um solver comercial e de ajustes no modelo, e o
+custo computacional cresceu depressa, enquanto um data center real tem muito
+mais VMs: o próprio conjunto de dados da Azure tem cerca de 2~milhões. Essa
+conclusão é sobre essa formulação, e não sobre a abordagem exata em geral.
+
+\paragraph{Uma formulação agregada.} As instâncias têm poucos tamanhos
+distintos de VM: de 3 (50 VMs) a 9 (2000 VMs), e 1\,246 das 2000 VMs da maior
+instância têm 1~núcleo e 1,75~GB. O modelo da seção~3 trata cada VM como um item diferente. Assim,
+trocar duas VMs idênticas de servidor gera outra solução equivalente, uma
+simetria que a (R2) não elimina, porque ela só ordena os servidores. Uma
+alternativa é agrupar as VMs por tamanho: com $n_t$ VMs do tamanho $t$, a
+variável inteira $x_{tjk} \in \{0, \dots, n_t\}$ passa a contar quantas VMs
+desse tamanho vão no servidor $j$ do tipo $k$, com
+$\sum_{k}\sum_{j} x_{tjk} = n_t$ no lugar da alocação única. O número de
+variáveis passa a depender do número de tamanhos distintos, e não de $n$, e
+essa simetria desaparece. Essa formulação não foi implementada neste
+trabalho, mas é provável que ela mude a conclusão acima sobre até onde a
+abordagem exata escala nessas instâncias.
+
+Isso motiva o método alternativo da seção~5. Como a melhor solução de todas as
+instâncias é conhecida, esse método pode ser avaliado diretamente, comparando
+o seu custo com o ótimo.
 
 \section{Método de Solução Alternativo}
 
-Como observado na seção~4, a abordagem exata apresenta limitações severas de
-escalabilidade: o tempo de execução cresce rapidamente com o número de VMs.
-Em um \textit{data
+Como observado na seção~4, com a formulação por VM o tempo de execução dos
+\textit{solvers} cresce rapidamente com o número de VMs. Em um \textit{data
 center} real, cujo volume pode atingir a ordem de milhões de máquinas
-virtuais (como no conjunto completo da Azure \cite{cortez2017}), é
-indispensável contar com um método capaz de produzir alocações de alta qualidade
-em poucos segundos.
+virtuais (como no conjunto completo da Azure \cite{cortez2017}), é útil contar
+com um método que produza alocações de alta qualidade em poucos segundos e sem
+licença comercial. Uma heurística não substitui uma formulação exata melhor
+(como a agregada discutida na seção~4.5), mas continua útil quando há muitos
+tamanhos distintos de VM, quando as instâncias são muito maiores ou quando a
+resposta é necessária em segundos.
 
 Para esse cenário de \textit{Vector Bin Packing} bidimensional com servidores
 heterogêneos, adotou-se a meta-heurística \textbf{\textit{Simulated Annealing}
@@ -849,11 +911,15 @@ conclusões são as seguintes.
   de 500 para 2000 VMs no Gurobi e de 500 para 1000 VMs no SCIP. Por outro lado,
   a desigualdade (R1), embora válida, só tornou os dois \textit{solvers} mais
   lentos.
-  \item \textbf{O \textit{solver} comercial foi muito superior ao livre.} O
+  \item \textbf{Com a formulação por VM, o \textit{solver} comercial foi
+  superior ao livre.} Nas mesmas condições (mesma máquina, um núcleo, 600~s), o
   Gurobi foi mais rápido em todas as instâncias e provou o ótimo de todas elas
   com (R2), a maior em 153~s. O SCIP não melhorou a solução gulosa nas
   instâncias de 1000 e 2000 VMs sem reforços e não provou o ótimo na maior
-  instância, mesmo com (R2).
+  instância, mesmo com (R2). Essa diferença foi medida com uma única formulação
+  e uma execução por configuração; com uma formulação mais forte, como a
+  agregada por tamanho de VM (seção~4.5), a distância entre os dois pode
+  ser outra.
   \item \textbf{A heurística gulosa já é boa, mas deixa custo na mesa.} O FFD
   adaptado ficou entre 0\% e 5,7\% acima do ótimo, em frações de segundo. Os
   métodos de otimização recuperaram essa diferença: de 2,7\% a 5,4\% do custo
@@ -865,9 +931,11 @@ conclusões são as seguintes.
   método foi calibrado nas mesmas instâncias, esse desempenho ainda precisa ser
   confirmado em instâncias novas (seção~5.4).
   \item \textbf{Os dois tipos de método se complementam.} Os \textit{solvers}
-  dão garantia de otimalidade e são a melhor escolha até algumas centenas de
-  VMs. O SA escala com folga e não depende de licença, mas não prova a
-  qualidade da solução. Para isso, os limitantes inferiores, em particular
+  dão garantia de otimalidade e, com a formulação por VM, foram a melhor
+  escolha até algumas centenas de VMs; uma formulação agregada pode estender
+  esse limite. O SA usa memória linear em $n$, não depende de licença e é útil
+  quando a resposta é necessária em segundos ou há muitos tamanhos distintos
+  de VM, mas não prova a qualidade da solução. Para isso, os limitantes inferiores, em particular
   $\mathrm{LB}_3$, continuam necessários: nas instâncias testadas, o ótimo ficou
   no máximo 9,8\% acima de $\mathrm{LB}_3$.
 \end{itemize}
@@ -903,6 +971,9 @@ cada plano.
 \subsection{Direções para trabalhos futuros}
 
 \begin{itemize}
+  \item \textbf{Formulação agregada por tamanho de VM.} Implementar e testar
+  a formulação da seção~4.5, que elimina a simetria entre VMs idênticas, e
+  verificar até que tamanho de instância ela prova o ótimo.
   \item \textbf{Validação do SA em instâncias novas.} É o passo mais urgente.
   Consiste em rodar o SA, sem alterações, em instâncias não usadas na calibração
   (outros tamanhos ou outros trechos do conjunto de dados), comparando com o
@@ -928,9 +999,14 @@ cada plano.
   terceira é adotar formulações mais fortes, como a de fluxo em arcos
   \cite{brandao2016} ou a geração de colunas \cite{delorme2016}, que fornecem
   limitantes inferiores melhores que $\mathrm{LB}_3$ para instâncias grandes.
+  \item \textbf{Sensibilidade aos custos e ablação do SA.} Repetir os
+  experimentos com outros custos de servidor (por exemplo, valores que não
+  sejam múltiplos de 20) e medir a contribuição de cada componente do SA
+  (\textit{Ruin-and-Recreate}, critério de Metropolis), comparando-o a um FFD
+  com várias partidas aleatórias no mesmo tempo.
   \item \textbf{Versão dinâmica.} O conjunto de dados da Azure registra a
   criação e a remoção de cada VM, além do seu uso real de CPU. Isso permite
-  estudar a versão \textit{online} do problema \cite{christensen2017,beloglazov2012},
+  formar instâncias com as VMs ativas em um mesmo instante (seção~2) e estudar a versão \textit{online} do problema \cite{christensen2017,beloglazov2012},
   com VMs chegando e saindo ao longo do tempo, custos de migração e
   sobrealocação baseada no uso medido.
 \end{itemize}

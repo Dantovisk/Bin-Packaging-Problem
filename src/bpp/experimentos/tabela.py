@@ -117,7 +117,7 @@ def tabela_sa(caminho_sa, referencias, latex=False, metodo_tempo="gurobi"):
 
     v = latex
     cab = [("", "$n$" if latex else "n"), ("Guloso", "(UB)"), ("", "LB3"), ("Ótimo", "z*"),
-           ("SA", "melhor"), ("SA", "média"), ("Gap z*", "(média)"), ("Atingiu", "z*"),
+           ("SA", "melhor"), ("SA", "média"), ("Desvio z*", "(média)"), ("Atingiu", "z*"),
            ("Tempo até a", "melhor (s)"), ("Tempo", "total (s)"), ("Tempo", f"{SOLVER.get(metodo_tempo, metodo_tempo)}+R2 (s)")]
     corpo = []
     for nome, sementes in sorted(por_inst.items(), key=lambda x: int(next(iter(x[1].values()))["n_vms"])):
