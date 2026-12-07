@@ -77,7 +77,7 @@ A partir do arquivo compactado de declaração de instâncias (\texttt{trace\_da
 \end{itemize}
 Esta abordagem isola as restrições multidimensionais mantendo o realismo dos tamanhos de carga e mitigando a explosão combinatória prematura nos \textit{solvers} exatos.
 
-\paragraph{Limitações das instâncias.} As instâncias são as $n$ primeiras linhas do arquivo, e não uma amostra aleatória do conjunto de dados. Além disso, as colunas \texttt{vmcreated} e \texttt{vmdeleted}, que registram quando cada VM foi criada e removida, foram ignoradas. Por isso, uma instância pode juntar VMs que nunca existiram ao mesmo tempo, e o problema resolvido aqui é o de alocar um conjunto fixo de demandas, não o estado de um \textit{data center} em um instante real. Uma alternativa mais fiel seria formar cada instância com as VMs ativas em um instante $t$ (isto é, com $\texttt{vmcreated} \le t < \texttt{vmdeleted}$); essa versão não foi testada. As conclusões deste trabalho valem, portanto, para as cinco instâncias usadas, e não necessariamente para outros trechos do conjunto de dados.
+Essa escolha tem duas limitações. Primeiro, o arquivo também registra quando cada VM foi criada e removida (colunas \texttt{vmcreated} e \texttt{vmdeleted}), e essa informação foi descartada: as $n$ primeiras VMs não necessariamente existiram ao mesmo tempo, de modo que cada instância representa um conjunto de demandas a alocar, e não uma fotografia do \textit{data center} em um instante. Segundo, as primeiras linhas do arquivo não são uma amostra aleatória do conjunto, e há uma única instância de cada tamanho. Os resultados devem ser lidos com essas ressalvas; a versão dinâmica do problema é discutida na seção~6.3.
 
 \subsection{Definição das Capacidades e Custos dos Servidores Físicos}
 
@@ -174,7 +174,7 @@ mas é a configuração final adotada: a seção~4.4 mostra que ela foi o ajuste
 mais acelerou os dois \textit{solvers}, e é com ela que o ótimo de todas as
 instâncias foi provado.
 
-\subsection{Limitantes Inferiores e Validação das Soluções}
+\subsection{Limitante Inferior e Validação das Soluções}
 \label{sec:limitantes}
 
 Um \textit{solver} só prova que uma solução é ótima quando o seu limite
@@ -183,36 +183,24 @@ quando a solução vem de uma heurística, que não produz limite algum, é prec
 outra referência para saber o quanto ela pode estar longe do ótimo. Um
 limitante inferior $\mathrm{LB}$ cumpre esse papel: como nenhuma solução viável
 custa menos que $\mathrm{LB}$, uma solução de custo $z$ está no máximo
-$(z - \mathrm{LB})/\mathrm{LB}$ acima do ótimo. Chamamos essa razão de
-\textbf{gap relativo ao LB}, para não confundi-la com o gap do \textit{solver}
-definido na seção~4.1, que usa o limite inferior do próprio \textit{solver} e
-divide por $z$. Quanto mais forte o limitante,
-mais informativa é essa garantia. Os limitantes usados aqui ignoram que as VMs
-são indivisíveis e consideram apenas a demanda total. Por isso, são calculados
-em frações de segundo, qualquer que seja o número de VMs.
+$(z - \mathrm{LB})/\mathrm{LB}$ acima do ótimo. Chamamos essa medida de
+\textbf{gap em relação ao LB}, para distingui-la do gap do \textit{solver},
+definido na seção~4.1. Quanto mais forte o limitante,
+mais informativa é essa garantia. O limitante usado aqui ignora que as VMs
+são indivisíveis e considera apenas a demanda total. Por isso, é calculado em
+frações de segundo, qualquer que seja o número de VMs.
 
 Sejam $W^{d} = \sum_{i \in I} w_i^{d}$ a demanda total na dimensão
-$d \in \{cpu, ram\}$ e $q_k \ge 0$ a quantidade de servidores do tipo $k$. Três
-limitantes, em ordem crescente de força, são considerados:
-
-\begin{itemize}
-    \item \textbf{$\mathrm{LB}_1$ (por dimensão):}
-    $\mathrm{LB}_1 = \max_{d} \; W^{d} \cdot \min_{k} \, p_k / C_k^{d}$, isto é,
-    o custo de atender cada recurso isoladamente com o servidor mais barato por
-    unidade daquele recurso.
-    \item \textbf{$\mathrm{LB}_2$ (relaxação agregada):} valor ótimo do programa
-    linear
-    \begin{equation}
-        \mathrm{LB}_2 = \min \Big\{ \sum_{k \in K} p_k q_k \;:\; \sum_{k \in K} C_k^{d} q_k \ge W^{d},\ \forall d;\ q_k \in \mathbb{R}_{\ge 0} \Big\},
-    \end{equation}
-    que atende as duas dimensões simultaneamente. Cada termo de $\mathrm{LB}_1$
-    é o valor desse programa com apenas uma das restrições, logo
-    $\mathrm{LB}_1 \le \mathrm{LB}_2$.
-    \item \textbf{$\mathrm{LB}_3$ (agregado inteiro):} o mesmo problema com
-    $q_k \in \mathbb{Z}_{\ge 0}$. Com apenas três tipos de servidor, é resolvido
-    por enumeração em tempo desprezível e satisfaz
-    $\mathrm{LB}_2 \le \mathrm{LB}_3 \le z^*$, em que $z^*$ é o custo ótimo.
-\end{itemize}
+$d \in \{cpu, ram\}$ e $q_k$ a quantidade de servidores do tipo $k$. O
+limitante $\mathrm{LB}$ é o valor ótimo do problema agregado
+\begin{equation}
+    \mathrm{LB} = \min \Big\{ \sum_{k \in K} p_k q_k \;:\; \sum_{k \in K} C_k^{d} q_k \ge W^{d},\ \forall d \in \{cpu, ram\};\ q_k \in \mathbb{Z}_{\ge 0} \Big\},
+\end{equation}
+isto é, o menor custo de um conjunto de servidores cuja capacidade somada
+cobre a demanda total nas duas dimensões. Toda solução viável do modelo da
+seção~3.4 usa um conjunto de servidores com essa propriedade, logo
+$\mathrm{LB} \le z^*$, em que $z^*$ é o custo ótimo. Com apenas três tipos de
+servidor, o problema é resolvido por enumeração em tempo desprezível.
 
 Para que os resultados dos \textit{solvers} e do método alternativo sejam
 comparáveis, todas as soluções são gravadas em um formato JSON comum (lista de
@@ -248,13 +236,11 @@ perguntas:
 \textbf{Gurobi}~14.0, um programa comercial (usado com licença acadêmica
 gratuita), e o \textbf{SCIP}~10.0, um programa gratuito e de código aberto
 (por meio da biblioteca PySCIPOpt~6.3). Os dois recebem exatamente o mesmo
-modelo, construído a partir dos mesmos arquivos de entrada. Assim, qualquer
-diferença nos resultados vem dos solvers, e não do modelo.
+modelo, construído a partir dos mesmos arquivos de entrada. 
 
 \paragraph{Instâncias.} Usamos cinco instâncias, formadas pelas primeiras 50,
 100, 500, 1000 e 2000 VMs do conjunto de dados da Azure, geradas pelo
-particionador. As duas maiores foram incluídas para descobrir a partir de que
-tamanho os solvers deixam de dar conta do problema.
+particionador.
 
 \paragraph{Máquinas.} Os experimentos das seções~4.2 a~4.4 (os dois
 \textit{solvers}, com e sem reforços) rodaram todos na mesma máquina: um
@@ -294,8 +280,10 @@ sistematicamente nos resultados e não é comparado neste relatório.
   qual ele garante que \emph{nenhuma} solução consegue ficar.
 \end{itemize}
 A diferença percentual entre os dois, $(z - \underline{z})/z$, é chamada de
-\textbf{gap} (ou gap do \textit{solver}; é a única medida chamada apenas de
-``gap'' nas tabelas). Quando o gap chega a zero, o solver provou que a solução
+\textbf{gap} (ou gap do \textit{solver}); repare que ela é dividida por $z$,
+enquanto o gap em relação ao LB da seção~\ref{sec:limitantes} é dividido pelo
+próprio LB. Nas tabelas, ``Gap'' sem qualificação é sempre o gap do
+\textit{solver}. Quando o gap chega a zero, o solver provou que a solução
 encontrada é a melhor possível, isto é, a solução \textbf{ótima}. Se o tempo
 acaba antes disso, ficamos com a melhor solução encontrada e com o gap, que
 diz quanto, no pior caso, ela ainda pode estar acima da ótima. Calculamos o gap
@@ -350,20 +338,16 @@ nessas instâncias.} \\
 Com 100 VMs, por exemplo, a lista cai de 100 para 9, 6 e 7 servidores dos tipos
 1, 2 e 3, e o tempo para chegar ao ótimo cai de minutos para cerca de 1~s.
 
-\paragraph{Outros detalhes.}
-\begin{itemize}
-  \item A variável $x_{ijk}$, que coloca a VM $i$ num servidor do tipo $k$, só é
-  criada se a VM cabe sozinha nesse tipo de servidor.
-  \item A solução gulosa é entregue aos dois solvers como ponto de partida.
-  Assim, mesmo quando o tempo acaba, sempre há uma solução válida para
-  reportar.
-  \item Como os custos dos servidores (100, 140 e 120) são múltiplos de 20, o
-  custo de qualquer solução também é. Por isso, o limite inferior pode ser
-  arredondado para cima até o próximo múltiplo de 20, o que deixa o gap um
-  pouco mais preciso. No SCIP, na instância de 1000 VMs, o limite sobe de
-  2\,851 para 2\,860, e o gap cai de 4,33\% para 4,03\%. No Gurobi, o limite já
-  veio múltiplo de 20.
-\end{itemize}
+\paragraph{Outros detalhes.} A variável $x_{ijk}$, que coloca a VM $i$ num
+servidor do tipo $k$, só é criada se a VM cabe sozinha nesse tipo de servidor.
+Além disso, a solução gulosa é entregue aos dois solvers como ponto de partida,
+de modo que, mesmo quando o tempo acaba, sempre há uma solução válida para
+reportar. Por fim, como os custos dos servidores (100, 140 e 120) são
+múltiplos de 20, o custo de qualquer solução também é. Por isso, o limite
+inferior pode ser arredondado para cima até o próximo múltiplo de 20, o que
+deixa o gap um pouco mais preciso: no SCIP, na instância de 1000 VMs, o limite
+sobe de 2\,851 para 2\,860, e o gap cai de 4,33\% para 4,03\%; no Gurobi, o
+limite já veio múltiplo de 20.
 
 \subsection{Resultados com o modelo original}
 \label{sec:resultados-solvers}
@@ -417,33 +401,32 @@ comportam de forma bem diferente:
 \end{itemize}
 
 \paragraph{Referência para o método da seção~5.} A tabela abaixo reúne, para
-cada instância, o custo da solução gulosa, os limites inferiores
-$\mathrm{LB}_1$, $\mathrm{LB}_2$ e $\mathrm{LB}_3$ da seção~\ref{sec:limitantes} (calculados
-sem solver, em frações de segundo) e o custo ótimo $z^*$. Nas duas maiores
+cada instância, o custo da solução gulosa, o limitante inferior
+$\mathrm{LB}$ da seção~\ref{sec:limitantes} (calculado sem solver, em
+frações de segundo) e o custo ótimo $z^*$. Nas duas maiores
 instâncias, o ótimo foi provado com o ajuste (R2), descrito na próxima
 subseção.
 
 \begin{center}\small
-\begin{tabular}{r r r r r r r}
+\begin{tabular}{r r r r r}
 \hline
-$n$ & Guloso (UB) & $\mathrm{LB}_1$ & $\mathrm{LB}_2$ & $\mathrm{LB}_3$ &
-Ótimo $z^*$ & Gap rel. $\mathrm{LB}_3$ \\
+$n$ & Guloso (UB) & $\mathrm{LB}$ & Ótimo $z^*$ & Gap $\mathrm{LB}$ \\
 \hline
-50   & 480    & 379,7    & 402,8    & 480    & 480    & 0,00\% \\
-100  & 940    & 713,2    & 757,4    & 820    & 900    & 9,76\% \\
-500  & 2\,240 & 1\,642,7 & 1\,952,6 & 2\,040 & 2\,120 & 3,92\% \\
-1000 & 2\,980 & 2\,072,8 & 2\,721,3 & 2\,780 & 2\,900 & 4,32\% \\
-2000 & 4\,520 & 3\,577,5 & 4\,141,1 & 4\,200 & 4\,340 & 3,33\% \\
+50   & 480    & 480    & 480    & 0,00\% \\
+100  & 940    & 820    & 900    & 9,76\% \\
+500  & 2\,240 & 2\,040 & 2\,120 & 3,92\% \\
+1000 & 2\,980 & 2\,780 & 2\,900 & 4,32\% \\
+2000 & 4\,520 & 4\,200 & 4\,340 & 3,33\% \\
 \hline
-\multicolumn{7}{l}{\footnotesize Gap rel. $\mathrm{LB}_3$: gap relativo ao
-$\mathrm{LB}_3$ (seção~\ref{sec:limitantes}), $(z^* - \mathrm{LB}_3)/\mathrm{LB}_3$.} \\
+\multicolumn{5}{l}{\footnotesize Gap $\mathrm{LB}$: quanto o ótimo fica
+acima de $\mathrm{LB}$, $(z^* - \mathrm{LB})/\mathrm{LB}$.} \\
 \end{tabular}
 \end{center}
 
 Como conhecemos a melhor solução de todas as instâncias, podemos ver o quanto
-$\mathrm{LB}_3$ fica abaixo dela: o ótimo fica entre 0\% e 9,8\% acima de
-$\mathrm{LB}_3$. Ou seja, uma solução que fica, por exemplo, 5\% acima de
-$\mathrm{LB}_3$ pode já estar muito perto da ótima. Isso é importante para
+$\mathrm{LB}$ fica abaixo dela: o ótimo fica entre 0\% e 9,8\% acima de
+$\mathrm{LB}$. Ou seja, uma solução que fica, por exemplo, 5\% acima de
+$\mathrm{LB}$ pode já estar muito perto da ótima. Isso é importante para
 avaliar o método da seção~5.
 
 \paragraph{Tipos de servidor escolhidos.} Nas instâncias pequenas, as VMs
@@ -570,28 +553,16 @@ SCIP   & 500 VMs & 1000 VMs \\
   instância de 2000 VMs.
 \end{itemize}
 
-Em resumo, \emph{com a formulação por VM da seção~3}, a abordagem exata
-funcionou bem até algumas centenas de VMs com qualquer um dos dois solvers.
-Acima disso, ela dependeu de um solver comercial e de ajustes no modelo, e o
-custo computacional cresceu depressa, enquanto um data center real tem muito
-mais VMs: o próprio conjunto de dados da Azure tem cerca de 2~milhões. Essa
-conclusão é sobre essa formulação, e não sobre a abordagem exata em geral.
-
-\paragraph{Uma formulação agregada.} As instâncias têm poucos tamanhos
-distintos de VM: de 3 (50 VMs) a 9 (2000 VMs), e 1\,246 das 2000 VMs da maior
-instância têm 1~núcleo e 1,75~GB. O modelo da seção~3 trata cada VM como um item diferente. Assim,
-trocar duas VMs idênticas de servidor gera outra solução equivalente, uma
-simetria que a (R2) não elimina, porque ela só ordena os servidores. Uma
-alternativa é agrupar as VMs por tamanho: com $n_t$ VMs do tamanho $t$, a
-variável inteira $x_{tjk} \in \{0, \dots, n_t\}$ passa a contar quantas VMs
-desse tamanho vão no servidor $j$ do tipo $k$, com
-$\sum_{k}\sum_{j} x_{tjk} = n_t$ no lugar da alocação única. O número de
-variáveis passa a depender do número de tamanhos distintos, e não de $n$, e
-essa simetria desaparece. Essa formulação não foi implementada neste
-trabalho, mas é provável que ela mude a conclusão acima sobre até onde a
-abordagem exata escala nessas instâncias.
-
-Isso motiva o método alternativo da seção~5. Como a melhor solução de todas as
+Em resumo, com a formulação da seção~3 (uma variável por VM e por servidor),
+a abordagem exata funciona bem até algumas centenas de VMs com qualquer um dos
+dois solvers. Acima disso, ela depende de um solver comercial e de ajustes no
+modelo, e o custo computacional cresce depressa. Esse limite é da formulação, e
+não do problema em si: as instâncias têm poucos tamanhos distintos de VM (de 3
+a 9), e o modelo trata como soluções diferentes as que só trocam de lugar VMs
+idênticas, simetria que a (R2) não elimina. Uma formulação que agrupe as VMs por
+tamanho poderia deslocar esse limite (seção~6.3). Ainda assim, um data center
+real tem muito mais VMs: o próprio conjunto de dados da Azure tem cerca de
+2~milhões. Isso motiva o método alternativo da seção~5. Como a melhor solução de todas as
 instâncias é conhecida, esse método pode ser avaliado diretamente, comparando
 o seu custo com o ótimo.
 
@@ -603,7 +574,7 @@ center} real, cujo volume pode atingir a ordem de milhões de máquinas
 virtuais (como no conjunto completo da Azure \cite{cortez2017}), é útil contar
 com um método que produza alocações de alta qualidade em poucos segundos e sem
 licença comercial. Uma heurística não substitui uma formulação exata melhor
-(como a agregada discutida na seção~4.5), mas continua útil quando há muitos
+(como a agregada por tamanho de VM, seção~6.3), mas continua útil quando há muitos
 tamanhos distintos de VM, quando as instâncias são muito maiores ou quando a
 resposta é necessária em segundos.
 
@@ -721,7 +692,7 @@ mecanismo de diversificação estrutural. Ele funciona em duas etapas.
   dimensões nos servidores que vão receber carga.
   \item \textbf{Recriação.} Em metade das chamadas, abre primeiro a combinação de
   tipos de servidor mais barata cuja capacidade somada cobre a carga dos
-  servidores removidos. Essa combinação é o $\mathrm{LB}_3$ da seção~\ref{sec:limitantes} aplicado
+  servidores removidos. Essa combinação é o $\mathrm{LB}$ da seção~\ref{sec:limitantes} aplicado
   só a essa carga, calculado por enumeração. Em seguida, as VMs restantes vão
   para os servidores existentes, em ordem aleatória. O que ainda sobrar abre
   servidores novos, de tipo sorteado ou escolhido pela regra de custo por
@@ -783,7 +754,7 @@ custo real $\sum p_{k(j)}$.
   \item \textbf{Duração.} 200\,000 iterações, com $\alpha$ calculado para ir de
   $T_0$ a $T_{\min}$ nesse número de passos.
   \item \textbf{Parada antecipada.} A busca para se o custo atingir
-  $\mathrm{LB}_3$, pois nesse caso a solução é ótima.
+  $\mathrm{LB}$, pois nesse caso a solução é ótima.
 \end{itemize}
 
 \subsection{Resultados Experimentais e Comparação com os Solvers}
@@ -804,7 +775,7 @@ mudaram.
 Como o custo ótimo $z^*$ é conhecido para todas as instâncias (seção~4.4), a
 qualidade da solução do SA ($z_{\mathrm{SA}}$) é medida pelo \textbf{desvio em
 relação ao ótimo}, $(z_{\mathrm{SA}} - z^*)/z^*$, e comparada tanto ao custo
-guloso ($\mathrm{UB}$) quanto ao limitante inferior $\mathrm{LB}_3$.
+guloso ($\mathrm{UB}$) quanto ao limitante inferior $\mathrm{LB}$.
 
 % Gerar com (da raiz do repositório), usando resultados/maquina_i5-1035G1/:
 %   uv run bpp-tabela <pasta>/sa.csv --sa --ref <pasta>/reforcos.csv --latex [--tempo-solver scip]
@@ -813,7 +784,7 @@ guloso ($\mathrm{UB}$) quanto ao limitante inferior $\mathrm{LB}_3$.
 \begin{tabular}{r r r r r r r c r r r r}
 \hline
  & Guloso & & Ótimo & SA & SA & Desvio $z^*$ & Atingiu & Tempo até a & Tempo SA & Gurobi+R2 & SCIP+R2 \\
-$n$ & (UB) & $\mathrm{LB}_3$ & $z^*$ & melhor & média & (média) & $z^*$ &
+$n$ & (UB) & $\mathrm{LB}$ & $z^*$ & melhor & média & (média) & $z^*$ &
 melhor (s) & total (s) & (s) & (s) \\
 \hline
 50   & 480    & 480    & 480    & 480    & 480,0    & 0,00\% & 5/5 & 0,00  & 0,00  & 0,03   & 0,55 \\
@@ -837,16 +808,16 @@ o FFD não era ótimo, o SA reduziu o custo:
   \item de 2\,980 para 2\,900 (2,7\%) com 1000 VMs;
   \item de 4\,520 para 4\,340 (4,0\%) com 2000 VMs.
 \end{itemize}
-Na instância de 50 VMs, o FFD já atinge $\mathrm{LB}_3$. Por isso o SA para sem
+Na instância de 50 VMs, o FFD já atinge $\mathrm{LB}$. Por isso o SA para sem
 nenhuma iteração e, nesse caso, sabe que a solução é ótima. Nas demais
 instâncias, o SA não tem como provar otimalidade, porque o ótimo fica acima de
-$\mathrm{LB}_3$.
+$\mathrm{LB}$.
 
 \paragraph{O SA chega ao ótimo em quase todas as execuções.} Em 23 das 25
 execuções, o SA encontrou exatamente o custo ótimo $z^*$, inclusive nas
 instâncias de 1000 VMs (5 de 5) e de 2000 VMs (4 de 5). Nas duas execuções
 restantes, a solução ficou apenas um degrau de custo acima do ótimo: 2\,160
-(+1,9\%) com 500 VMs e 4\,380 (+0,9\%) com 2000 VMs. Na média, o gap em relação
+(+1,9\%) com 500 VMs e 4\,380 (+0,9\%) com 2000 VMs. Na média, o desvio em relação
 ao ótimo foi de no máximo 0,38\%. Para comparação, o SCIP sem reforços não
 melhorou a solução gulosa nas instâncias de 1000 e 2000 VMs em 10~minutos
 (seção~4.3).
@@ -895,8 +866,9 @@ a um degrau do ótimo em menos de 40~s e sem depender de licença comercial. Res
 verificar se esse desempenho se mantém em instâncias
 novas. Além disso, o SA não oferece garantia de qualidade: só se sabe que a solução é ótima porque os
 \textit{solvers} a provaram na seção~4. Em instâncias maiores, em que nenhum
-\textit{solver} prova o ótimo, a única referência disponível passa a ser o gap
-em relação a $\mathrm{LB}_3$. Nas instâncias testadas, esse gap foi de no
+\textit{solver} prova o ótimo, a referência disponível sem \textit{solver}
+passa a ser o gap
+em relação a $\mathrm{LB}$. Nas instâncias testadas, esse gap foi de no
 máximo 9,8\% para o próprio ótimo.
 
 \section{Conclusão}
@@ -920,14 +892,14 @@ conclusões são as seguintes.
   de 500 para 2000 VMs no Gurobi e de 500 para 1000 VMs no SCIP. Por outro lado,
   a desigualdade (R1), embora válida, só tornou os dois \textit{solvers} mais
   lentos.
-  \item \textbf{Com a formulação por VM, o \textit{solver} comercial foi
+  \item \textbf{Nesta formulação, o \textit{solver} comercial foi muito
   superior ao livre.} Nas mesmas condições (mesma máquina, um núcleo, 600~s), o
   Gurobi foi mais rápido em todas as instâncias e provou o ótimo de todas elas
   com (R2), a maior em 153~s. O SCIP não melhorou a solução gulosa nas
   instâncias de 1000 e 2000 VMs sem reforços e não provou o ótimo na maior
   instância, mesmo com (R2). Essa diferença foi medida com uma única formulação
   e uma execução por configuração; com uma formulação mais forte, como a
-  agregada por tamanho de VM (seção~4.5), a distância entre os dois pode
+  agregada por tamanho de VM (seção~6.3), a distância entre os dois pode
   ser outra.
   \item \textbf{A heurística gulosa já é boa, mas deixa custo na mesa.} O FFD
   adaptado ficou entre 0\% e 5,7\% acima do ótimo, em frações de segundo. Os
@@ -944,9 +916,9 @@ conclusões são as seguintes.
   escolha até algumas centenas de VMs; uma formulação agregada pode estender
   esse limite. O SA usa memória linear em $n$, não depende de licença e é útil
   quando a resposta é necessária em segundos ou há muitos tamanhos distintos
-  de VM, mas não prova a qualidade da solução. Para isso, os limitantes inferiores, em particular
-  $\mathrm{LB}_3$, continuam necessários: nas instâncias testadas, o ótimo ficou
-  no máximo 9,8\% acima de $\mathrm{LB}_3$.
+  de VM, mas não prova a qualidade da solução. Para isso, o limitante inferior
+  $\mathrm{LB}$ continua necessário: nas instâncias testadas, o ótimo ficou
+  no máximo 9,8\% acima de $\mathrm{LB}$.
 \end{itemize}
 
 \subsection{Aplicações na logística e na indústria}
@@ -974,15 +946,12 @@ observado neste trabalho é diretamente aplicável. Para o planejamento, que tem
 horas disponíveis, convém um \textit{solver} exato com uma formulação reforçada.
 Para as decisões operacionais, que precisam de resposta em segundos e envolvem
 muitos itens, convém uma meta-heurística. Em ambos os casos, o validador
-independente e os limitantes inferiores dão uma medida objetiva da qualidade de
+independente e o limitante inferior dão uma medida objetiva da qualidade de
 cada plano.
 
 \subsection{Direções para trabalhos futuros}
 
 \begin{itemize}
-  \item \textbf{Formulação agregada por tamanho de VM.} Implementar e testar
-  a formulação da seção~4.5, que elimina a simetria entre VMs idênticas, e
-  verificar até que tamanho de instância ela prova o ótimo.
   \item \textbf{Validação do SA em instâncias novas.} É o passo mais urgente.
   Consiste em rodar o SA, sem alterações, em instâncias não usadas na calibração
   (outros tamanhos ou outros trechos do conjunto de dados), comparando com o
@@ -991,7 +960,7 @@ cada plano.
   \item \textbf{Mais tipos e capacidades variáveis.} O modelo já aceita qualquer
   número de tipos de servidor. Um catálogo maior, com dezenas de configurações e
   preços de mercado, tornaria a decisão de compra mais realista. Nesse caso,
-  $\mathrm{LB}_3$ e a recriação por combinação de tipos deixam de ser
+  $\mathrm{LB}$ e a recriação por combinação de tipos deixam de ser
   enumeráveis e precisam de um pequeno problema inteiro próprio.
   \item \textbf{Mais dimensões de recurso.} Disco, rede e GPU podem ser
   incorporados como novas dimensões do vetor de demanda, sem mudar a estrutura
@@ -1007,7 +976,14 @@ cada plano.
   \textit{Ruin-and-Recreate}, como nas matheurísticas \cite{maniezzo2009}. Uma
   terceira é adotar formulações mais fortes, como a de fluxo em arcos
   \cite{brandao2016} ou a geração de colunas \cite{delorme2016}, que fornecem
-  limitantes inferiores melhores que $\mathrm{LB}_3$ para instâncias grandes.
+  limitantes inferiores melhores que $\mathrm{LB}$ para instâncias grandes.
+  \item \textbf{Formulação agregada por tamanho de VM.} As instâncias da Azure
+  têm poucos tamanhos distintos de VM: na de 2000 VMs, por exemplo, há apenas 9,
+  e 1\,246 VMs têm 1 núcleo e 1,75~GB. Uma formulação com variáveis inteiras que
+  contem quantas VMs de cada tamanho vão para cada servidor elimina a simetria
+  entre VMs idênticas e tem muito menos variáveis que a usada aqui. Ela pode
+  mudar tanto o tamanho de instância resolvido de forma exata quanto a
+  comparação entre o \textit{solver} comercial e o livre.
   \item \textbf{Sensibilidade aos custos e ablação do SA.} Repetir os
   experimentos com outros custos de servidor (por exemplo, valores que não
   sejam múltiplos de 20) e medir a contribuição de cada componente do SA
